@@ -80,19 +80,22 @@ def add_vault_log(u: dict, category: str, detail: str):
     logs.insert(0, {"ts": ts, "cat": category, "detail": detail})
     del logs[30:]
 
-def get_user(d: dict, uid: int) -> dict:
-    u = d.setdefault("users", {}).setdefault(str(uid), {
-        "credits": 0, "buff_credits": 0, "daily_free_reg": 1, "daily_free_buff": 1,
-        "daily_getkey_count": 0, "daily_mail_count": 0, "last_day": today_str(),
-        "last_link_ts": 0, "auto_renew": True, "total_claimed": 0, "total_vm_minutes": 0, "history": []
-    })
-    if u.get("last_day") != today_str():
-        u["last_day"] = today_str()
-        u["daily_free_reg"] = 1
-        u["daily_free_buff"] = 1
-        u["daily_getkey_count"] = 0
-        u["daily_mail_count"] = 0
+def get_user(d: dict, uid: int, *args) -> dict:
+    s = str(uid)
+    u = d.setdefault("users", {}).setdefault(s, {})
+    today = datetime.now().strftime("%Y-%m-%d")
+    if u.get("day") != today:
+        u["day"] = today
+        u["gk_count"] = 0
+        u["mail_count"] = 0
+        if u.get("vm_tickets", 0) == 0:
+            u["vm_tickets"] = 1
+    for k, v in [("vm_tickets", 1), ("buff_tickets", 1), ("gk_count", 0), ("mail_count", 0), ("total_mins", 0), ("auto_renew", False)]:
+        u.setdefault(k, v)
+    u.setdefault("active_vms", [])
+    u.setdefault("history", [])
     return u
+
 
 def is_event_active(d: dict) -> tuple[bool, int]:
     end_ts = int(d.get("event_end_ts", 0))
@@ -674,7 +677,7 @@ async def cmd_menu(i: discord.Interaction):
 async def cmd_get(i: discord.Interaction):
     await handle_get_machine(i)
 
-@bot.tree.command(name="getkey", description="Nhận link vượt GetKey Link4m tự động cộng lượt")
+
 async def cmd_getkey(i: discord.Interaction):
     u = get_user(get_db(), i.user.id, i.user.display_name)
     eb = discord.Embed(
@@ -724,7 +727,7 @@ async def on_message(message):
         await bot.process_commands(message)
 
 
-@bot.tree.command(name="may", description="Quản lý máy Cloud Phone đang chạy & bật Auto-Renew")
+
 async def cmd_may(i: discord.Interaction):
     await send_my_vms(i)
 
@@ -732,11 +735,11 @@ async def cmd_may(i: discord.Interaction):
 async def cmd_otp(i: discord.Interaction):
     await send_otp_panel(i)
 
-@bot.tree.command(name="top", description="Xem bảng xếp hạng cộng đồng Cloud Phone")
+
 async def cmd_top(i: discord.Interaction):
     await send_top_panel(i)
 
-@bot.tree.command(name="history", description="Xem lịch sử nhận máy, GetKey và thời gian sử dụng")
+
 async def cmd_history(i: discord.Interaction):
     u = get_user(get_db(), i.user.id, i.user.display_name)
     hist = u.get("history", [])[-8:]
@@ -1098,6 +1101,60 @@ async def cmd_admin_add_turns(i: discord.Interaction, user: discord.Member, amou
         description=f"▸ **Thành viên:** {user.mention}\n▸ **Thay đổi:** `{amount:+d}` lượt\n▸ **Số dư hiện tại:** `{vm_now}` Lượt Tạo Máy • `{buff_now}` Lượt Quay Buff",
         color=0x10B981
     )
+    await safe_reply(i, embed=eb, ephemeral=True)
+
+
+@bot.tree.command(name="getkey", description="Vượt Link4m nhận +1 Lượt Tạo Máy & +1 Lượt Quay Buff (6 lần/ngày)")
+async def cmd_getkey_v2(i: discord.Interaction):
+    d = get_db()
+    u = get_user(d, i.user.id)
+    if u["gk_count"] >= 6:
+        return await safe_reply(i, embed=discord.Embed(title="⏳ ĐẠT GIỚI HẠN 6 LẦN/NGÀY", description="▸ Bạn đã vượt đủ **6/6** lượt GetKey hôm nay! Lượt đã nhận được cộng dồn vĩnh viễn.", color=0xF59E0B), ephemeral=True)
+    await i.response.defer(ephemeral=True)
+    tk = "".join(random.choices("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", k=24))
+    verify_url = f"https://onrender.com{tk}"
+    short_url = verify_url
+    try:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as sess:
+            async with sess.get(SHORTLINK_API_URL, params={"api": SHORTLINK_API_TOKEN.strip(), "url": verify_url}) as r:
+                jd = json.loads(await r.text())
+                short_url = jd.get("shortenedUrl") or jd.get("short_url") or jd.get("url") or verify_url
+    except Exception:
+        pass
+    async with LOCK:
+        d = get_db()
+        d.setdefault("pending_tokens", {})[tk] = {"uid": str(i.user.id), "uname": i.user.display_name, "ts": time.time()}
+        save_db(d)
+    eb = discord.Embed(title=f"🔑 CỔNG GETKEY LINK4M • LẦN {u['gk_count']+1}/6", description=f"▸ **Bước 1:** Mở link vượt xác nhận:\n{short_url}\n\n▸ **Bước 2:** Hoàn tất tự động cộng **+1 Lượt Tạo Máy** & **+1 Lượt Quay Buff** (Cộng dồn vĩnh viễn)!", color=0x3B82F6)
+    await safe_reply(i, embed=eb, ephemeral=True)
+
+@bot.tree.command(name="may", description="Xem Cloud Phone đang chạy, link truy cập & bật Auto-Renew")
+async def cmd_may_v2(i: discord.Interaction):
+    d = get_db()
+    u = get_user(d, i.user.id)
+    now = time.time()
+    vms = [v for v in u.get("active_vms", []) if v.get("exp_ts", 0) > now]
+    if not vms:
+        return await safe_reply(i, embed=discord.Embed(title="📱 CHƯA CÓ CLOUD PHONE ĐANG CHẠY", description="▸ Dùng **`/menu`** và bấm **Get Máy (1h–12h)** để khởi tạo thiết bị ngay!", color=0x64748B), ephemeral=True)
+    eb = discord.Embed(title=f"📱 THIẾT BỊ CỦA BẠN ({len(vms)}/2 MÁY)", description="▸ Bấm vào link bên dưới để mở màn hình điều khiển trên trình duyệt:", color=0x10B981)
+    for v in vms:
+        eb.add_field(name=f"🟢 {v['id']} ({v.get('node_name', 'Node-01')})", value=f"▸ Hết hạn: <t:{v['exp_ts']}:R>\n▸ Truy cập: [Mở Màn Hình Cloud Phone]({v['url']})", inline=False)
+    await safe_reply(i, embed=eb, ephemeral=True)
+
+@bot.tree.command(name="top", description="Bảng xếp hạng cao thủ treo Cloud Phone")
+async def cmd_top_v2(i: discord.Interaction):
+    d = get_db()
+    ranked = sorted(d.get("users", {}).items(), key=lambda x: x[1].get("total_mins", 0), reverse=True)[:10]
+    lines = [f"**#{idx}** <@{uid}> — `{info.get('total_mins', 0) // 60}h {info.get('total_mins', 0) % 60}p`" for idx, (uid, info) in enumerate(ranked, 1) if info.get("total_mins", 0) > 0]
+    eb = discord.Embed(title="🏆 BẢNG XẾP HẠNG TREO CLOUD PHONE", description="\n".join(lines) if lines else "Chưa có dữ liệu xếp hạng. Hãy dùng **`/menu`** để nhận máy đầu tiên!", color=0xF59E0B)
+    await safe_reply(i, embed=eb, ephemeral=True)
+
+@bot.tree.command(name="history", description="Xem lịch sử khởi tạo Cloud Phone gần đây")
+async def cmd_history_v2(i: discord.Interaction):
+    u = get_user(get_db(), i.user.id)
+    vms = u.get("active_vms", [])[-5:]
+    lines = [f"• `{v['id']}` — Gói `{v.get('mins', 60)//60}h` ({v.get('node_name', 'Node-01')})" for v in vms]
+    eb = discord.Embed(title="📜 LỊCH SỬ THIẾT BỊ GẦN ĐÂY", description="\n".join(lines) if lines else "Bạn chưa tạo thiết bị nào.", color=0x8B5CF6)
     await safe_reply(i, embed=eb, ephemeral=True)
 
 async def start_all():
