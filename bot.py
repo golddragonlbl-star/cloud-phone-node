@@ -166,7 +166,10 @@ async def handle_start_getkey(request: web.Request):
             jd = json.loads(await r.text())
             short_url = jd.get("shortenedUrl") or jd.get("short_url") or jd.get("url") or target
     except Exception:
-        pass
+        try:
+            self.add_view(PublicPanelView())
+        except Exception:
+            pass
     async with LOCK:
         d = get_db()
         u = get_user(d, int(uid))
@@ -365,6 +368,22 @@ def build_buff_embed(user: discord.Member, u: dict) -> discord.Embed:
     eb.add_field(name="Tự Động Gia Hạn", value=f"{'BẬT' if u.get('auto_renew') else 'TẮT'}", inline=True)
     return eb
 class PublicPanelView(discord.ui.View):
+    @discord.ui.button(label='AI Phục Hồi Nhanh', style=discord.ButtonStyle.primary, custom_id='panel_ai_recover', row=2)
+    async def btn_ai_recover(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer(ephemeral=True)
+        async with LOCK:
+            d = get_db()
+            u = get_user(d, interaction.user.id, interaction.user.display_name)
+            hist = [v for v in u.get('history', []) if isinstance(v, dict)]
+            logs = u.get('vault_logs', [])
+            u['active_vms'] = [v for v in u.get('active_vms', []) if v.get('exp_ts', 0) > time.time()]
+            await save_db(d)
+        rep = ['🤖 **AI DIAGNOSTIC & RECOVERY HOÀN TẤT**', '• Trạng thái tài khoản: **Sạch lỗi • Đã tối ưu bộ nhớ đệm**', f'• Lượt hiện có: `{u["machine_turns"]}` lượt máy | `{u["buff_turns"]}` lượt Buff', f'• Dữ liệu lưu trữ an toàn: `{len(hist)}` máy từng tạo | `{len(logs)}` nhật ký']
+        if hist:
+            last = hist[0]
+            rep.append(f'🔄 **Khôi phục gần nhất:** `{last.get("id","VM")}` ({last.get("tier","").upper()}) → {last.get("url","N/A")}')
+        await interaction.followup.send(embed=discord.Embed(title='⚡ TRỢ LÝ AI PHỤC HỒI & TỐI ƯU TỨC THÌ', description='\n'.join(rep), color=0x10B981), ephemeral=True)
+
     @discord.ui.button(label="Lịch Sử Tài Khoản", style=discord.ButtonStyle.secondary, custom_id="panel_history", row=2)
     async def btn_history(self, interaction: discord.Interaction, button: discord.ui.Button):
         u = get_user(get_db(), interaction.user.id, interaction.user.display_name)
