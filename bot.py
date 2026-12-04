@@ -651,7 +651,7 @@ async def cmd_panel(i: discord.Interaction):
         return await i.response.send_message("Chỉ Admin mới được phép dùng.", ephemeral=True)
     srv = i.guild.name if i.guild else "Cloud Server"
     desc = "▸ Free ngày (1/1): Không cộng dồn qua ngày.\n▸ GetKey (Tối đa 6 lần/ngày): Cộng dồn vĩnh viễn + Thưởng thêm lần 6.\n▸ Auto-Renew: Tự động gia hạn trước khi hết giờ."
-    eb = discord.Embed(title=f"SIÊU HỆ THỐNG CLOUD PHONE • {srv.upper()}", description=desc, color=0xA855F7)
+    eb = discord.Embed(title=f"SIÊU HỆ THỐNG CLOUD PHONE • {srv.upper()}", description=desc, color=0xF59E0B if is_event_active(get_db())[0] else 0xA855F7)
     await i.channel.send(embed=eb, view=PublicPanelView())
     await i.response.send_message("Đã dựng bảng điều khiển vào kênh!", ephemeral=True)
 @bot.tree.command(name="get", description="Tạo ngay Cloud Phone Android 13 thật (quay 1h – 12h)")
