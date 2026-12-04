@@ -425,7 +425,12 @@ class PublicPanelView(discord.ui.View):
         )
         loading_eb.set_footer(text="✨ Cloud Phone AI Orchestrator • Đang chuẩn bị thiết bị riêng tư...")
         await i.response.edit_message(embed=loading_eb, view=None)
-        await handle_get_machine(i)
+        try:
+            await handle_get_machine(i)
+        except Exception as ex:
+            import traceback
+            err_eb = discord.Embed(title="⚠️ KHÔNG THỂ KHỞI TẠO MÁY", description=f"```{traceback.format_exc()[-700:]}```", color=0xEF4444)
+            await i.edit_original_response(embed=err_eb, view=None)
 
     @discord.ui.button(label="🎁 Quay Mã Buff", style=discord.ButtonStyle.primary, custom_id="menu_roll_buff", row=0)
     async def btn_buff(self, i: discord.Interaction, button: discord.ui.Button):
