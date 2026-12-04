@@ -420,7 +420,7 @@ class PublicPanelView(discord.ui.View):
     async def btn_get(self, i: discord.Interaction, button: discord.ui.Button):
         loading_eb = discord.Embed(
             title="⚙️ AI ĐANG KHỞI TẠO CLOUD PHONE CHO BẠN...",
-            description="```ansi\n\x1b[1;36m[██████████░░░░░░░░░░] 50% — Đang kết nối Node & cấp phát RAM...\x1b[0m\n```\n• Tự động chọn Node khỏe nhất trong cụm 2 Node (28 máy)\n• Cài sẵn **Google Chrome** & kích hoạt chế độ tiết kiệm dữ liệu AFK\n• *Vui lòng giữ nguyên cửa sổ này trong 3–5 giây...*",
+            description="```ansi\n\x1b[1;32m[██████████░░░░░░░░░░] 50% — Đang kết nối Node & cấp phát RAM...\x1b[0m\n```\n• Tự động chọn Node khỏe nhất trong cụm 2 Node (An toàn & Tuân thủ)\n• Cài sẵn **Google Chrome** & kích hoạt chế độ tiết kiệm dữ liệu AFK\n• *Vui lòng giữ nguyên cửa sổ này trong 3–5 giây...*",
             color=0x38BDF8
         )
         loading_eb.set_footer(text="✨ Cloud Phone AI Orchestrator • Đang chuẩn bị thiết bị riêng tư...")
