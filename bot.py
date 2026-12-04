@@ -975,6 +975,7 @@ async def handle_get_machine(i: discord.Interaction):
         vm_obj['email'] = tmp_mail
         vm_obj['pass'] = tmp_pass
         save_db(d)
+        vm_obj["email"] = tmp_mail; vm_obj["pass"] = tmp_pass; d.setdefault("accounts", {})[tmp_mail.lower()] = {"pass": tmp_pass, "exp_ts": vm_obj.get("exp_ts", time.time()+7200), "vm": vm_obj}; save_db(d)
         await i.edit_original_response(embed=eb, view=v_btn)
     finally:
         ACTIVE_USER_LOCKS.discard(uid)
@@ -1297,7 +1298,7 @@ async def web_api_login(request):
         for v in ux.get("active_vms",[]):
             if v.get("exp_ts",0) > now and v.get("email","").lower() == em and v.get("pass","") == pw:
                 mat.append(v)
-    if not mat: return web.json_response({"ok":False,"msg":"Sai email/mat khau hoac da het han!"},status=401)
+    if not mat: return web.json_response({"ok":False,"msg":"Sai Email/Mật khẩu hoặc tài khoản đã hết hạn!"},status=401)
     return web.json_response({"ok":True,"email":em,"vms":mat})
 
 async def start_all():
