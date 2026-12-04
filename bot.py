@@ -1264,18 +1264,18 @@ async def web_api_batch_afk(request):
     return web.json_response({"ok": True, "updated": cnt, "afk": enable})
 
 async def web_cloud_app(request):
-    try:
-        uid = request.query.get("uid","").strip()
-        d = get_db()
-        u = d.get("users",{}).get(uid,{}) if uid else {}
-        vms = [v for v in u.get("active_vms",[]) if v.get("exp_ts",0) > time.time()]
-        max_u = 6 if (uid.isdigit() and int(uid) in ADMIN_IDS) else 2
-        cards = "".join(["<div class=box><div class=top><label><input type=checkbox class=chk value="+str(v.get("id",""))+" onchange=upd()> Phone "+str(i)+"</label><span>"+str(v.get("id",""))+" | "+str(max(0,int((v.get("exp_ts",0)-time.time())//60)))+"p</span></div><iframe src="+str(v.get("url",""))+"></iframe><div class=nav><a href="+str(v.get("url",""))+" target=_blank>Man chinh</a><span>Back</span><span>Home</span></div></div>" for i,v in enumerate(vms,1)]) or "<div class=emp>Chua co may chay. Vao Discord go /menu -> Get May!</div>"
-        html = APP_HTML.replace("__UID__", uid).replace("__CNT__", str(len(vms))).replace("__MAX__", str(max_u)).replace("__VMT__", str(u.get("vm_tickets",0))).replace("__BFT__", str(u.get("buff_tickets",0))).replace("__CARDS__", cards)
-        return web.Response(text=html, content_type="text/html")
-    except Exception as ex:
-        return web.Response(text="ERR: "+str(ex), content_type="text/plain")
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "index.html")
+    if os.path.exists(p):
+        return web.FileResponse(p)
+    return web.Response(text="Cloudphone Ready - Hay tha file index.html tu v0.dev vao thu muc du an!", content_type="text/plain")
 
+
+async def web_api_user(request):
+    uid = request.query.get("uid","").strip()
+    d = get_db()
+    u = d.get("users",{}).get(uid,{}) if uid else {}
+    vms = [v for v in u.get("active_vms",[]) if v.get("exp_ts",0) > time.time()]
+    return web.json_response({"uid":uid,"vm_tickets":u.get("vm_tickets",0),"buff_tickets":u.get("buff_tickets",0),"total_mins":u.get("total_mins",0),"vms":vms}, headers={"Access-Control-Allow-Origin":"*"})
 
 async def start_all():
     if not ai_autonomous_supervisor.is_running():
@@ -1284,6 +1284,7 @@ async def start_all():
     app.router.add_get("/robots.txt", web_robots)
     app.router.add_post("/api/batch-afk", web_api_batch_afk)
     app.router.add_post("/api/batch-afk", web_api_batch_afk)
+    app.router.add_get("/api/user", web_api_user)
     app.router.add_get("/app", web_cloud_app)
     app.router.add_get("/", handle_getkey_home)
     app.router.add_get("/start-getkey", handle_start_getkey)
