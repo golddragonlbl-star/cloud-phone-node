@@ -418,34 +418,18 @@ class PublicPanelView(discord.ui.View):
 
     @discord.ui.button(label="🚀 Get Máy (1h–12h)", style=discord.ButtonStyle.success, custom_id="menu_get_vm", row=0)
     async def btn_get(self, i: discord.Interaction, button: discord.ui.Button):
-        eb1 = discord.Embed(
-            title="⚡ [BƯỚC 1/3] ĐANG QUÉT CỤM NODE & TÀI NGUYÊN...",
-            description="🟩🟩🟩⬜⬜⬜⬜⬜⬜⬜ **25%**\n\n📡 Đang đo ping tới **Node-01** & kiểm tra RAM khả dụng...\n🛡️ Xác thực khóa an toàn chống trùng phiên...",
-            color=0x00E5FF
-        )
+        eb1 = discord.Embed(title="⚡ [1/3] ĐANG QUÉT CỤM NODE & TÀI NGUYÊN...", description="🟦🟦🟦⬜⬜⬜⬜⬜⬜⬜ **30%**\n\n📡 Đo ping tới **Node-01** & kiểm tra RAM trống...\n🛡️ Xác thực phiên & khóa chống trùng lặp...", color=0x00E5FF)
         await i.response.edit_message(embed=eb1, view=None)
-        await asyncio.sleep(0.9)
-        eb2 = discord.Embed(
-            title="🛠️ [BƯỚC 2/3] ĐANG KHỞI TẠO ANDROID 13 & ROBLOX ENGINE...",
-            description="🟩🟩🟩🟩🟩🟩🟩⬜⬜⬜ **70%**\n\n📱 Đang tạo container **Redroid 13 Ultra-Lite** riêng tư...\n🎮 Nạp sẵn trình duyệt & bộ điều khiển **Auto-Click AFK**...",
-            color=0xFACC15
-        )
+        await asyncio.sleep(0.8)
+        eb2 = discord.Embed(title="🛠️ [2/3] ĐANG KHỞI TẠO ANDROID 13 & ROBLOX ENGINE...", description="🟨🟨🟨🟨🟨🟨🟨⬜⬜⬜ **75%**\n\n📱 Tạo container **Redroid 13 Ultra-Lite** riêng tư...\n🎮 Nạp sẵn trình duyệt & bộ **Auto-Click AFK**...", color=0xFACC15)
         await i.edit_original_response(embed=eb2)
         try:
             await handle_get_machine(i)
-            done_eb = discord.Embed(
-                title="✅ KHỞI TẠO CLOUD PHONE HOÀN TẤT (100%)",
-                description="🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100%**\n\n🎉 Thiết bị của bạn đã sẵn sàng ở thẻ thông tin ngay bên dưới!\n💡 Dùng lệnh **`/may`** bất cứ lúc nào để quản lý hoặc bật Auto-Renew.",
-                color=0x22C55E
-            )
-            await i.edit_original_response(embed=done_eb, view=None)
+            eb3 = discord.Embed(title="✅ [3/3] CLOUD PHONE ĐÃ SẴN SÀNG (100%)", description="🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100%**\n\n🎉 Thiết bị của bạn đã được cấp phát ngay bên dưới!\n💡 Dùng **`/may`** để quản lý & bật **Tự Động Gia Hạn (Auto-Renew)**.", color=0x22C55E)
+            await i.edit_original_response(embed=eb3, view=None)
         except Exception as ex:
             import traceback
-            err_eb = discord.Embed(
-                title="⚠️ KHÔNG THỂ TẠO MÁY CLOUD PHONE",
-                description=f"**Chi tiết hệ thống:**\n```py\n{traceback.format_exc()[-650:]}\n```",
-                color=0xEF4444
-            )
+            err_eb = discord.Embed(title="⚠️ KHÔNG THỂ KHỞI TẠO MÁY", description=f"```py\n{traceback.format_exc()[-600:]}\n```", color=0xEF4444)
             await i.edit_original_response(embed=err_eb, view=None)
 
     @discord.ui.button(label="🎁 Quay Mã Buff", style=discord.ButtonStyle.primary, custom_id="menu_roll_buff", row=0)
@@ -969,6 +953,14 @@ async def cmd_security_audit(i: discord.Interaction):
     ]
     eb = discord.Embed(title="🛡️ BÁO CÁO QUÉT BẢO MẬT & CHỐNG KHAI THÁC TRÁI PHÉP", description="\n".join(checks), color=0x10B981)
     await safe_reply(i, embed=eb, ephemeral=True)
+
+
+def render_pro_verify_page(title: str, badge: str, ok: bool, uname: str = "", cr: int = 0, bcr: int = 0, gk: int = 0, bonus: str = "", msg: str = "") -> str:
+    ac = "#10b981" if ok else "#ef4444"
+    gl = "rgba(16,185,129,0.25)" if ok else "rgba(239,68,68,0.25)"
+    bn = f"<div style=\"background:rgba(168,85,247,0.2);border:1px solid #a855f7;padding:12px;border-radius:12px;margin-top:12px;color:#e9d5ff\">🎉 <b>THƯỞNG MỐC LẦN {gk}:</b> {bonus}</div>" if bonus else ""
+    body = f"<div style=\"display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0\"><div style=\"background:#1e293b;padding:14px;border-radius:14px;border:1px solid #10b98155\"><b style=\"color:#10b981;font-size:18px\">+1 LƯỢT MÁY</b><br><small>Tổng hiện có: {cr}</small></div><div style=\"background:#1e293b;padding:14px;border-radius:14px;border:1px solid #10b98155\"><b style=\"color:#10b981;font-size:18px\">+1 LƯỢT BUFF</b><br><small>Tổng hiện có: {bcr}</small></div></div>{bn}" if ok else f"<div style=\"background:#ef444422;border:1px solid #ef444455;padding:14px;border-radius:12px;color:#fca5a5;margin:16px 0\">{msg}</div>"
+    return f"<!DOCTYPE html><html lang=\"vi\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>{title}</title></head><body style=\"margin:0;min-height:100vh;background:radial-gradient(circle at top,#1e1b4b,#090d16 70%);color:#f8fafc;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;padding:20px\"><div style=\"max-width:480px;width:100%;background:rgba(15,23,42,0.92);border:1px solid rgba(148,163,184,0.2);border-radius:20px;padding:28px;box-shadow:0 20px 50px rgba(0,0,0,0.6),0 0 40px {gl};text-align:center\"><span style=\"padding:6px 14px;border-radius:999px;background:{gl};color:{ac};font-weight:700;font-size:12px\">{badge}</span><h2 style=\"margin:12px 0 6px\">{title}</h2><div style=\"color:#94a3b8;font-size:14px\">Tài khoản: <b>{uname}</b></div>{body}<a href=\"discord://-\" style=\"display:block;margin-top:16px;padding:13px;border-radius:12px;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;font-weight:700;text-decoration:none\">Mở Ứng Dụng Discord Ngay</a></div></body></html>"
 
 async def start_all():
     if not ai_autonomous_supervisor.is_running():
