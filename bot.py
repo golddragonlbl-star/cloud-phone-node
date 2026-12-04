@@ -18,7 +18,7 @@ MAX_DAILY_GETKEY = 6
 MIN_LINK_SECONDS = 12
 
 NODES = [
-    {"name": "Node-01", "url": "https://governance-junior-restrict-mining.trycloudflare.com", "secret": "CloudPhone2026"}
+    {"name": "Node-01", "url": "https://shiny-adventure-rr75x46jpv93wx5p-8080.app.github.dev", "secret": "CloudPhone2026"}
 ]
 
 SERVICES = {
@@ -838,7 +838,7 @@ async def cmd_ai(i: discord.Interaction):
             tot_max += st["max"]
             lines.append(f"🟢 **{n['name']}**: Đang chạy `{st['running']}/{st['max']}` máy • RAM trống `{st['ram']} GB` • Ping `{st['ping']}ms`")
         else:
-            lines.append(f"🔴 **{n['name']}**: Mất kết nối tunnel (AI đã tự động ngắt điều hướng khách sang Node khác)")
+            lines.append(f"🔴 **{n['name']}**: Lỗi kết nối: `{st.get('err', 'Unknown')}`")
     advice = "✅ Hệ thống đang rất thoáng, tốc độ khởi tạo máy cực nhanh (3–5s)!" if (tot_max - tot_run) > 4 else "⚠️ Sức chứa sắp đầy, Admin nên mở thêm Node bằng `node_setup.sh`."
     eb = discord.Embed(title="🧠 TRUNG TÂM TRÍ TUỆ NHÂN TẠO CLOUD PHONE AI", description=f"**Tổng tải toàn cụm:** `{tot_run} / {tot_max}` máy đang treo\n\n" + "\n".join(lines) + f"\n\n**💡 Đề xuất tự động của AI:**\n{advice}", color=0x38BDF8)
     await i.followup.send(embed=eb, ephemeral=True)
