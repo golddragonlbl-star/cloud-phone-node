@@ -1075,27 +1075,27 @@ async def ai_smart_decorator(scene: str, srv: str, d: dict) -> str:
     return f"🚀 Đang kết nối tới cụm **{srv}** ({free_slots} máy trống)..."
 
 
-@bot.tree.command(name="congluot", description="[Admin] Cộng hoặc trừ lượt Tạo Máy / Quay Buff cho thành viên")
-@app_commands.choices(loai=[
+@bot.tree.command(name="grant", description="[Admin] Cộng hoặc trừ lượt Tạo Máy / Quay Buff cho thành viên")
+@app_commands.choices(type=[
     app_commands.Choice(name="Lượt Tạo Máy (1h–12h)", value="vm"),
     app_commands.Choice(name="Lượt Quay Buff", value="buff"),
     app_commands.Choice(name="Cả Hai (Tạo Máy + Quay Buff)", value="both")
 ])
-async def cmd_admin_add_turns(i: discord.Interaction, thanh_vien: discord.Member, so_luong: int, loai: str = "both"):
+async def cmd_admin_add_turns(i: discord.Interaction, user: discord.Member, amount: int, type: str = "both"):
     if i.user.id not in ADMIN_IDS:
         return await safe_reply(i, "⛔ Chỉ Admin mới được phép dùng lệnh này.", ephemeral=True)
     async with LOCK:
         d = get_db()
-        u = get_user(d, thanh_vien.id)
-        if loai in ("vm", "both"):
-            u["vm_tickets"] = max(0, u.get("vm_tickets", 0) + so_luong)
-        if loai in ("buff", "both"):
-            u["buff_tickets"] = max(0, u.get("buff_tickets", 0) + so_luong)
+        u = get_user(d, user.id)
+        if type in ("vm", "both"):
+            u["vm_tickets"] = max(0, u.get("vm_tickets", 0) + amount)
+        if type in ("buff", "both"):
+            u["buff_tickets"] = max(0, u.get("buff_tickets", 0) + amount)
         vm_now, buff_now = u.get("vm_tickets", 0), u.get("buff_tickets", 0)
         save_db(d)
     eb = discord.Embed(
         title="✅ ĐÃ CẬP NHẬT LƯỢT THÀNH CÔNG",
-        description=f"▸ **Thành viên:** {thanh_vien.mention}\n▸ **Thay đổi:** `{so_luong:+d}` lượt\n▸ **Số dư hiện tại:** `{vm_now}` Lượt Tạo Máy • `{buff_now}` Lượt Quay Buff",
+        description=f"▸ **Thành viên:** {user.mention}\n▸ **Thay đổi:** `{amount:+d}` lượt\n▸ **Số dư hiện tại:** `{vm_now}` Lượt Tạo Máy • `{buff_now}` Lượt Quay Buff",
         color=0x10B981
     )
     await safe_reply(i, embed=eb, ephemeral=True)
