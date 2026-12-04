@@ -69,6 +69,8 @@ def get_db() -> dict:
         return {"users": {}, "pending_tokens": {}, "buff_codes": {}, "event_end_ts": 0}
 
 async def save_db(d: dict):
+    global _DB_RAM_CACHE
+    _DB_RAM_CACHE = d
     with open(DATA_FILE, "w", encoding="utf-8") as f:
         json.dump(d, f, indent=2, ensure_ascii=False)
 
@@ -776,22 +778,29 @@ AI_NODE_STATUS = {}
 async def ai_probe_nodes():
     nodes = get_all_nodes(get_db())
     healthy = []
-    async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15)) as sess:
-        for n in nodes:
-            t0 = time.time()
-            try:
-                async with sess.get(n["url"]+"/health", headers={"x-secret": n.get("secret", NODE_SECRET)}) as r:
-                    if r.status == 200:
-                        data = await r.json()
-                        ping = round((time.time() - t0) * 1000)
-                        info = {"ok": True, "running": data.get("running", 0), "max": data.get("max", 12), "ram": data.get("ram_free_gb", 0), "ping": ping}
-                        AI_NODE_STATUS[n["name"]] = info
-                        if info["running"] < info["max"]:
-                            healthy.append((info["running"], ping, n))
-                    else:
-                        AI_NODE_STATUS[n["name"]] = {"ok": False, "err": f"HTTP {r.status}"}
-            except Exception as ex:
-                AI_NODE_STATUS[n["name"]] = {"ok": False, "err": str(ex)[:50]}
+    sess = getattr(bot, "http_session", None)
+    own_sess = False
+    if sess is None or sess.closed:
+        sess = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=8))
+        own_sess = True
+    async def _chk(n):
+        t0 = time.time()
+        try:
+            async with sess.get(n["url"] + "/health", headers={"x-secret": n.get("secret", NODE_SECRET)}) as r:
+                if r.status == 200:
+                    data = await r.json()
+                    ping = round((time.time() - t0) * 1000)
+                    info = {"ok": True, "running": data.get("running", 0), "max": data.get("max", 12), "ram": data.get("ram_free_gb", 0), "ping": ping}
+                    AI_NODE_STATUS[n["name"]] = info
+                    if info["running"] < info["max"]:
+                        healthy.append((info["running"], ping, n))
+                else:
+                    AI_NODE_STATUS[n["name"]] = {"ok": False, "err": f"HTTP {r.status}"}
+        except Exception as ex:
+            AI_NODE_STATUS[n["name"]] = {"ok": False, "err": str(ex)[:50]}
+    await asyncio.gather(*(_chk(n) for n in nodes))
+    if own_sess:
+        await sess.close()
     healthy.sort(key=lambda x: (x[0], x[1]))
     return [x[2] for x in healthy]
 
