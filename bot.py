@@ -669,8 +669,8 @@ async def cmd_get(i: discord.Interaction):
 async def cmd_getkey(i: discord.Interaction):
     u = get_user(get_db(), i.user.id, i.user.display_name)
     eb = discord.Embed(
-        title="🔑 CỔNG NHẬN LƯỢT GETKEY TỰ ĐỘNG (6 LẦN/NGÀY)",
-        description=f"• Đã vượt hôm nay: **{u['gk_count']}/6** lượt\n• Truy cập cổng web tự động bên dưới để nhận ngay **+1 Lượt Máy (1h–12h)** và **+1 Lượt Buff**:\n👉 {PUBLIC_URL}/?uid={i.user.id}",
+        title="🔑 CỔNG AI GETKEY LINK4M TỰ ĐỘNG (6 LẦN/NGÀY)",
+        description=f"• {ai_link4m_banner(get_db())}\n• Đã vượt hôm nay: **{u['gk_count']}/6** lượt\n• Truy cập cổng web tự động bên dưới để nhận ngay **+1 Lượt Máy (1h–12h)** và **+1 Lượt Buff**:\n👉 {PUBLIC_URL}/?uid={i.user.id}",
         color=0x10B981
     )
     await i.followup.send(embed=eb, ephemeral=True)
@@ -861,6 +861,14 @@ async def handle_ai_register_node(request):
                 n["url"] = url
         save_db(d)
     return web.json_response({"status": "synced", "name": name, "url": url})
+
+
+def ai_link4m_banner(d: dict) -> str:
+    tot_run = sum(v.get("running", 0) for v in AI_NODE_STATUS.values() if v.get("ok"))
+    tot_max = sum(v.get("max", 12) for v in AI_NODE_STATUS.values() if v.get("ok")) or 12
+    if tot_run < tot_max * 0.5:
+        return "⚡ **[AI GIỜ VÀNG ĐANG MỞ]** Server đang rất thoáng (`" + f"{tot_run}/{tot_max}" + "` máy) — Vượt Link4m ngay lúc này được **AI ưu tiên tăng tỷ lệ nổ 6h–12h**!"
+    return "🔥 **[AI CAO ĐIỂM]** Vượt Link4m để tích lũy lượt nhận máy & Quay Mã Buff VIP ngay!"
 
 async def start_all():
     if not ai_autonomous_supervisor.is_running():
