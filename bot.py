@@ -425,7 +425,7 @@ class PublicPanelView(discord.ui.View):
         )
         loading_eb.set_footer(text="✨ Cloud Phone AI Orchestrator • Đang chuẩn bị thiết bị riêng tư...")
         await i.response.edit_message(embed=loading_eb, view=None)
-        await handle_get_machine(i, edit_mode=True)
+        await handle_get_machine(i)
 
     @discord.ui.button(label="🎁 Quay Mã Buff", style=discord.ButtonStyle.primary, custom_id="menu_roll_buff", row=0)
     async def btn_buff(self, i: discord.Interaction, button: discord.ui.Button):
@@ -735,7 +735,7 @@ async def cmd_history(i: discord.Interaction):
     hist = u.get("history", [])[-8:]
     txt = "\n".join([f"• {h}" for h in hist]) if hist else "• Chưa có lịch sử hoạt động nào."
     eb = discord.Embed(title="📜 LỊCH SỬ TÀI KHOẢN & THIẾT BỊ", description=f"• Lượt tạo máy còn: **{u.get('vm_tickets',0)}** | Lượt Buff: **{u.get('buff_tickets',0)}**\n• GetKey hôm nay: **{u.get('gk_count',0)}/6**\n\n**Hoạt động gần nhất:**\n{txt}", color=0xA855F7)
-    await i.response.send_message(embed=eb, ephemeral=True)
+    await i.followup.send(embed=eb, ephemeral=True)
 
 
 def get_all_nodes(d: dict) -> list:
@@ -747,7 +747,7 @@ def get_all_nodes(d: dict) -> list:
 @bot.tree.command(name="addnode", description="[Admin] Gắn thêm Server Node mới để tăng sức chứa lên 100+ máy")
 async def cmd_addnode(i: discord.Interaction, name: str, url: str):
     if not (i.user.id in ADMIN_IDS or (i.guild and i.user.id == i.guild.owner_id) or await bot.is_owner(i.user)):
-        return await i.response.send_message("⛔ Chỉ Admin mới dùng được lệnh này.", ephemeral=True)
+        return await i.followup.send("⛔ Chỉ Admin mới dùng được lệnh này.", ephemeral=True)
     clean_url = url.strip().rstrip("/")
     async with LOCK:
         d = get_db()
@@ -756,14 +756,14 @@ async def cmd_addnode(i: discord.Interaction, name: str, url: str):
         d["custom_nodes"] = cn
         save_db(d)
     total = len(get_all_nodes(d)) * 16
-    await i.response.send_message(f"✅ Đã gắn **{name}** (`{clean_url}`)! Tổng sức chứa cụm hiện đạt **{total} máy Cloud Phone**.", ephemeral=True)
+    await i.followup.send(f"✅ Đã gắn **{name}** (`{clean_url}`)! Tổng sức chứa cụm hiện đạt **{total} máy Cloud Phone**.", ephemeral=True)
 
 @bot.tree.command(name="nodes", description="Xem danh sách toàn bộ Server Node & tổng sức chứa máy")
 async def cmd_nodes(i: discord.Interaction):
     nodes = get_all_nodes(get_db())
     lines = [f"• **{n['name']}** — Tối đa `16` máy" for n in nodes]
     eb = discord.Embed(title=f"🌐 CỤM MÁY CHỦ CLOUD PHONE ({len(nodes)*16} MÁY)", description="\n".join(lines), color=0x10B981)
-    await i.response.send_message(embed=eb, ephemeral=True)
+    await i.followup.send(embed=eb, ephemeral=True)
 
 
 AI_NODE_STATUS = {}
@@ -892,6 +892,18 @@ async def cmd_menu_main(i: discord.Interaction):
     )
     eb.set_footer(text="🤖 Cloud Phone AI • Dùng /getkey để nhận thêm lượt • /may để quản lý máy")
     await i.followup.send(embed=eb, view=PublicPanelView(), ephemeral=True)
+
+
+@bot.tree.error
+async def on_all_tree_errors(i: discord.Interaction, error: discord.app_commands.AppCommandError):
+    msg = f"⚠️ **Lỗi thực thi lệnh:** `{str(error)[:180]}`"
+    try:
+        if i.response.is_done():
+            await i.followup.send(msg, ephemeral=True)
+        else:
+            await i.followup.send(msg, ephemeral=True)
+    except Exception:
+        pass
 
 async def start_all():
     if not ai_autonomous_supervisor.is_running():
