@@ -18,7 +18,7 @@ MAX_DAILY_GETKEY = 6
 MIN_LINK_SECONDS = 12
 
 NODES = [
-    {"name": "Node-01", "url": "https://github.dev", "secret": "CloudPhone2026"},
+    {"name": "Node-01", "url": "https://shiny-adventure-rr75x46jpv93wx5p-8080.app.github.dev", "secret": "CloudPhone2026"},
 ]
 
 SERVICES = {
