@@ -18,7 +18,7 @@ MAX_DAILY_GETKEY = 6
 MIN_LINK_SECONDS = 12
 
 NODES = [
-    {"name": "Node-01", "url": "https://subjective-korean-americans-climbing.trycloudflare.com", "secret": "CloudPhone2026"}
+    {"name": "Node-01", "url": "https://governance-junior-restrict-mining.trycloudflare.com", "secret": "CloudPhone2026"}
 ]
 
 SERVICES = {
