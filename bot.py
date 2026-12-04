@@ -830,3 +830,8 @@ async def main():
         await bot.start(BOT_TOKEN)
 
 asyncio.run(main())
+
+@bot.tree.command(name="menu", description="Mở bảng điều khiển trung tâm Cloud Phone AI")
+async def cmd_menu(interaction: discord.Interaction):
+    eb = discord.Embed(title="📱 BẢNG ĐIỀU KHIỂN TRUNG TÂM CLOUD PHONE AI", description="• **Hệ thống:** 2 Node (16 Máy Song Song) • Tự cài Google Chrome\n• **Bảo mật:** Treo game 24/7 khi tắt thiết bị & tự xóa sạch dữ liệu khi hết hạn\n• **Ưu đãi:** 72% cơ hội nhận 3h–12h • Bấm các nút bên dưới để thao tác tức thì:", color=0xF59E0B if is_event_active(get_db())[0] else 0xA855F7)
+    await interaction.response.send_message(embed=eb, view=PublicPanelView(), ephemeral=True)
