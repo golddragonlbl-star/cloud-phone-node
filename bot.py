@@ -251,7 +251,13 @@ class Bot(commands.Bot):
             self.tree.copy_global_to(guild=g)
             await self.tree.sync(guild=g)
         except Exception:
-            await self.tree.sync()
+            pass
+        for cmd_name in ["buff", "may", "otp", "top", "node", "cong_gio"]:
+            self.tree.remove_command(cmd_name)
+        for g in self.guilds:
+            self.tree.clear_commands(guild=g)
+            await self.tree.sync(guild=g)
+        await self.tree.sync()
     @tasks.loop(seconds=180)
     async def auto_renew_loop(self):
         now_ts = int(time.time())
