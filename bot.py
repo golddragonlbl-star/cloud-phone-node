@@ -958,7 +958,7 @@ async def handle_get_machine(i: discord.Interaction):
                 res = await r.json()
         now_ts = int(time.time())
         exp_ts = now_ts + mins * 60
-        p = res.get("port") or res.get("web_port") or ""; u_raw = res.get("url") or ""; web_url = u_raw if u_raw.startswith("http") else f"https://{os.environ.get('CODESPACE_NAME','shiny-adventure-rr75x46jpv93wx5p')}-{p}.app.github.dev" if p else node["url"]
+        p = res.get("port") or res.get("web_port") or ""; u_raw = res.get("web_url") or ""; web_url = u_raw if u_raw.startswith("http") else f"https://{os.environ.get('CODESPACE_NAME','shiny-adventure-rr75x46jpv93wx5p')}-{p}.app.github.dev" if p else node["url"]
         vm_obj = {"id": vm_id, "node_name": node["name"], "rd_name": res.get("rd_name", f"rd_{vm_id}"), "web_name": res.get("web_name", f"web_{vm_id}"), "url": web_url, "mins": mins, "exp_ts": exp_ts, "afk": False}
         async with LOCK:
             d = get_db()

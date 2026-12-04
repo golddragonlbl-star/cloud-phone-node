@@ -99,6 +99,7 @@ def toggle_autoclick(rd_name: str, enable: bool = True, x_secret: str = Header(N
         AUTOCLICK_VMS.add(rd_name)
     else:
         AUTOCLICK_VMS.discard(rd_name)
+    if host: subprocess.Popen(["gh","codespace","ports","visibility",f"{port}:public","-c",host],stderr=subprocess.DEVNULL)
     return {"rd_name": rd_name, "autoclick": enable}
 
 @app.get("/health")
