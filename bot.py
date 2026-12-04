@@ -966,7 +966,6 @@ async def handle_get_machine(i: discord.Interaction):
             u.setdefault("active_vms", []).append(vm_obj)
             u["total_mins"] = u.get("total_mins", 0) + mins
             save_db(d)
-        eb.add_field(name="📲 Ứng Dụng Quản Lý Riêng", value=f"[Mở Cổng Web App Cloud Phone](https://cloud-phone-node.onrender.com/app?uid={uid})", inline=False)
         await i.edit_original_response(embed=eb, view=None)
     finally:
         ACTIVE_USER_LOCKS.discard(uid)
