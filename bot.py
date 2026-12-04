@@ -920,6 +920,72 @@ async def on_all_tree_errors(i: discord.Interaction, error: discord.app_commands
         pass
 
 
+
+async def handle_get_machine(i: discord.Interaction):
+    uid = i.user.id
+    if uid in ACTIVE_USER_LOCKS:
+        return await i.edit_original_response(embed=discord.Embed(title="⏳ ĐANG XỬ LÝ YÊU CẦU", description="Hệ thống đang tạo máy cho bạn, vui lòng đợi vài giây!", color=0xF59E0B), view=None)
+    ACTIVE_USER_LOCKS.add(uid)
+    try:
+        d = get_db()
+        u = get_user(d, uid)
+        if u.get("vm_tickets", 0) <= 0:
+            eb = discord.Embed(title="⚠️ BẠN ĐÃ HẾT LƯỢT TẠO MÁY", description="▸ Dùng lệnh **`/getkey`** để vượt Link4m nhận ngay **+1 Lượt Tạo Máy & +1 Lượt Quay Buff** (tối đa 6 lần/ngày, cộng dồn vĩnh viễn)!", color=0xEF4444)
+            return await i.edit_original_response(embed=eb, view=None)
+        if len(u.get("active_vms", [])) >= 2:
+            eb = discord.Embed(title="🛡️ GIỚI HẠN AN TOÀN (TỐI ĐA 2 MÁY/NGƯỜI)", description="▸ Bạn đang có 2 máy chạy song song. Dùng **`/may`** để kiểm tra hoặc đợi máy cũ hết hạn!", color=0xF59E0B)
+            return await i.edit_original_response(embed=eb, view=None)
+        healthy_nodes = await ai_probe_nodes()
+        if not healthy_nodes:
+            eb = discord.Embed(title="🔴 CỤM MÁY CHỦ ĐANG BẬN HOẶC BẢO TRÌ", description="▸ Hiện không có Node trống. Vui lòng thử lại sau ít phút!", color=0xEF4444)
+            return await i.edit_original_response(embed=eb, view=None)
+        node = healthy_nodes[0]
+        mins = random.choice([60, 60, 120, 120, 180, 240, 360, 720])
+        vm_id = f"CP-{random.randint(100000, 999999)}"
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=25)) as sess:
+            async with sess.post(node["url"] + "/create", json={"vm_id": vm_id, "tier": "pro"}, headers={"x-secret": node.get("secret", NODE_SECRET)}) as r:
+                if r.status != 200:
+                    txt = await r.text()
+                    return await i.edit_original_response(embed=discord.Embed(title="⚠️ LỖI KHỞI TẠO TRÊN NODE", description=f"```{txt[:300]}```", color=0xEF4444), view=None)
+                res = await r.json()
+        now_ts = int(time.time())
+        exp_ts = now_ts + mins * 60
+        web_url = res.get("url") or f"{node['url']}/vm/{res.get('port', '')}"
+        vm_obj = {"id": vm_id, "node_name": node["name"], "rd_name": res.get("rd_name", f"rd_{vm_id}"), "web_name": res.get("web_name", f"web_{vm_id}"), "url": web_url, "mins": mins, "exp_ts": exp_ts, "afk": False}
+        async with LOCK:
+            d = get_db()
+            u = get_user(d, uid)
+            u["vm_tickets"] = max(0, u.get("vm_tickets", 0) - 1)
+            u.setdefault("active_vms", []).append(vm_obj)
+            u["total_mins"] = u.get("total_mins", 0) + mins
+            save_db(d)
+        eb = discord.Embed(title=f"✅ KHỞI TẠO CLOUD PHONE THÀNH CÔNG • {mins // 60} GIỜ", description=f"▸ **Mã thiết bị:** `{vm_id}` ({node['name']})\n▸ **Hết hạn:** <t:{exp_ts}:R>\n▸ **Link điều khiển màn hình:** [MỞ CLOUD PHONE NGAY]({web_url})\n`{web_url}`", color=0x10B981)
+        eb.set_footer(text="💡 Dùng /may để bật Auto-Click AFK chống kick 20 phút Roblox!")
+        await i.edit_original_response(embed=eb, view=None)
+    finally:
+        ACTIVE_USER_LOCKS.discard(uid)
+
+async def handle_roll_buff(i: discord.Interaction):
+    d = get_db()
+    u = get_user(d, i.user.id)
+    if u.get("buff_tickets", 0) <= 0:
+        return await safe_reply(i, embed=discord.Embed(title="⚠️ HẾT LƯỢT QUAY BUFF", description="▸ Vượt **`/getkey`** để nhận thêm lượt Quay Mã Buff!", color=0xF59E0B), ephemeral=True)
+    vms = [v for v in u.get("active_vms", []) if v.get("exp_ts", 0) > time.time()]
+    if not vms:
+        return await safe_reply(i, embed=discord.Embed(title="⚠️ CHƯA CÓ MÁY ĐANG CHẠY", description="▸ Hãy bấm **Get Máy** trước khi quay mã cộng giờ!", color=0xF59E0B), ephemeral=True)
+    add_m = random.choice([30, 60, 60, 120, 180, 240, 360])
+    async with LOCK:
+        d = get_db()
+        u = get_user(d, i.user.id)
+        u["buff_tickets"] = max(0, u.get("buff_tickets", 0) - 1)
+        target = [v for v in u.get("active_vms", []) if v.get("exp_ts", 0) > time.time()][0]
+        target["exp_ts"] += add_m * 60
+        target["mins"] = target.get("mins", 60) + add_m
+        u["total_mins"] = u.get("total_mins", 0) + add_m
+        save_db(d)
+    eb = discord.Embed(title=f"🎁 TRÚNG BUFF +{add_m} PHÚT VÀO MÁY {target['id']}!", description=f"▸ **Hết hạn mới:** <t:{target['exp_ts']}:R>", color=0x0EA5E9)
+    await safe_reply(i, embed=eb, ephemeral=True)
+
 async def safe_reply(i: discord.Interaction, content=None, embed=None, view=None, ephemeral=True):
     kw = {"ephemeral": ephemeral}
     if content is not None: kw["content"] = str(content)
