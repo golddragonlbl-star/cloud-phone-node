@@ -10,7 +10,7 @@ PUBLIC_URL = "https://cloud-phone-node.onrender.com"
 WEB_PORT = int(os.environ.get("PORT", 10000))
 
 ALLOWED_GUILD_ID = 1522151735492083752
-ADMIN_IDS = [1522151735492083752, {"id": "node-02", "name": "Node-02 (SG-2)", "url": "https://park-coral-noon-brad.trycloudflare.com"}]
+ADMIN_IDS = [1522151735492083752]
 
 SHORTLINK_API_URL = "https://link4m.co"
 SHORTLINK_API_TOKEN = "6b0edf61cc09e6bf330283e3"
@@ -18,7 +18,8 @@ MAX_DAILY_GETKEY = 6
 MIN_LINK_SECONDS = 12
 
 NODES = [
-    {"name": "Node-01", "url": "https://continuity-tied-bull-cruise.trycloudflare.com", "secret": "CloudPhone2026"},
+    {"name": "Node-01", "url": "https://trycloudflare.com", "secret": "CloudPhone2026"},
+    {"name": "Node-02", "url": "https://park-coral-noon-brad.trycloudflare.com", "secret": "CloudPhone2026"}
 ]
 
 SERVICES = {
@@ -749,7 +750,7 @@ async def xoalenh(ctx):
 async def on_message(message):
     if message.author.bot:
         return
-    if message.author.id in ADMIN_IDS and "xoalenh" in message.content.lower():
+    if ((message.author.id in ADMIN_IDS or (message.guild and message.author.id == message.guild.owner_id)) or (message.guild and message.author.id == message.guild.owner_id)) and "xoalenh" in message.content.lower():
         m = await message.channel.send("⏳ Đang quét sạch toàn bộ lệnh thừa/trùng và đồng bộ lại 4 lệnh chuẩn...")
         if message.guild:
             bot.tree.clear_commands(guild=message.guild)
@@ -769,7 +770,7 @@ async def start_all():
     await runner.setup()
     site = web.TCPSite(runner, "0.0.0.0", PORT)
     await site.start()
-    await bot.start(DISCORD_TOKEN)
+    await bot.start(BOT_TOKEN)
 
 if __name__ == "__main__":
     asyncio.run(start_all())
