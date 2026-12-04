@@ -175,7 +175,7 @@ async def handle_start_getkey(request: web.Request):
             short_url = jd.get("shortenedUrl") or jd.get("short_url") or jd.get("url") or target
     except Exception:
         try:
-            self.add_view(PublicPanelView())
+            pass
         except Exception:
             pass
     async with LOCK:
@@ -250,7 +250,7 @@ class Bot(commands.Bot):
         self.http_session = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15))
         get_db()
         pass
-        self.add_view(PublicPanelView())
+        pass
         pass
 
         self.auto_renew_loop.start()
