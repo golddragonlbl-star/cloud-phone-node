@@ -17,6 +17,7 @@ SHORTLINK_API_TOKEN = "6b0edf61cc09e6bf330283e3"
 MAX_DAILY_GETKEY = 6
 MIN_LINK_SECONDS = 12
 
+NODE_SECRET = "CloudPhone2026"
 NODES = [
     {"name": "Node-01", "url": "https://shiny-adventure-rr75x46jpv93wx5p-8080.app.github.dev", "secret": "CloudPhone2026"}
 ]
