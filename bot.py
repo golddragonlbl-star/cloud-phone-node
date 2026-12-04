@@ -692,146 +692,58 @@ async def send_top_panel(i: discord.Interaction):
         lines.append(f"{tag} <@{uid_s}> — Tổng: {fmt_dur(mins)} • {info.get('total_claimed', 0)} máy")
     desc = "\n".join(lines) if lines else "Chưa có dữ liệu xếp hạng. Hãy là người đầu tiên dùng /get!"
     await i.response.send_message(embed=discord.Embed(title="BẢNG XẾP HẠNG CAO THỦ CLOUD PHONE", description=desc, color=0xF59E0B), ephemeral=True)
-@bot.tree.command(name="menu", description="[Admin] Đặt bảng điều khiển Cloud Phone vào kênh")
-async def cmd_panel(i: discord.Interaction):
-    if not is_admin(i):
-        return await i.response.send_message("Chỉ Admin mới được phép dùng.", ephemeral=True)
-    srv = i.guild.name if i.guild else "Cloud Server"
-    desc = "▸ Free ngày (1/1): Không cộng dồn qua ngày.\n▸ GetKey (Tối đa 6 lần/ngày): Cộng dồn vĩnh viễn + Thưởng thêm lần 6.\n▸ Auto-Renew: Tự động gia hạn trước khi hết giờ."
-    eb = discord.Embed(title=f"SIÊU HỆ THỐNG CLOUD PHONE • {srv.upper()}", description=desc, color=0xF59E0B if is_event_active(get_db())[0] else 0xA855F7)
-    await i.channel.send(embed=eb, view=PublicPanelView())
-    await i.response.send_message("Đã dựng bảng điều khiển vào kênh!", ephemeral=True)
-@bot.tree.command(name="get", description="Tạo ngay Cloud Phone Android 13 thật (quay 1h – 12h)")
-async def cmd_create(i: discord.Interaction):
-    if i.user.id in ACTIVE_CLAIMS:
-        return await i.response.send_message("Đang khởi tạo máy cho bạn!", ephemeral=True)
-    d = get_db()
-    u = get_user(d, i.user.id)
-    free_avail = 0 if is_clone_account(i.user) else u["daily_free_reg"]
-    srv = i.guild.name if i.guild else "Cloud Server"
-    if free_avail <= 0 and u["credits"] <= 0:
-        return await i.response.send_message(embed=build_out_of_turns_embed(u), view=OutOfTurnsView(), ephemeral=True)
-    v = CreateView(timeout=120)
-    v.setup_items(i.user.id)
-    await i.response.send_message(embed=build_create_embed(i.user, srv, d), view=v, ephemeral=True)
-@bot.tree.command(name="buff", description="Quay mã buff hoặc nhập mã cộng giờ vào máy")
-async def cmd_extend(i: discord.Interaction, code: str = None):
-    if not code:
-        u = get_user(get_db(), i.user.id)
-        v = ExtendView(timeout=120)
-        v.uid = i.user.id
-        return await i.response.send_message(embed=build_buff_embed(i.user, u), view=v, ephemeral=True)
-    raw = code.strip().upper()
-    now_ts = int(time.time())
-    async with LOCK:
-        d = get_db()
-        u = get_user(d, i.user.id)
-        info = d.setdefault("buff_codes", {}).get(raw)
-        if not info or info.get("used_by") is not None:
-            return await i.response.send_message("Code không tồn tại hoặc đã dùng.", ephemeral=True)
-        mins = int(info.get("minutes", 60))
-        active_vms = [x for x in u.get("history", []) if isinstance(x, dict) and x.get("exp_ts", 0) > now_ts and not x.get("destroyed")]
-        if not active_vms:
-            return await i.response.send_message("Bạn chưa có máy đang chạy!", ephemeral=True)
-        vm = next((x for x in active_vms if not x.get("buffed", False)), None)
-        if not vm:
-            return await i.response.send_message("Mỗi máy chỉ được kích hoạt tối đa 1 mã buff!", ephemeral=True)
-        ext_key = f"CLOUD-EXT-{gen_str(6)}"
-        info["used_by"] = str(i.user.id)
-        vm["buffed"] = True
-        vm["cloud_ext_key"] = ext_key
-        vm["mins"] = int(vm.get("mins", 60)) + mins
-        vm["exp_ts"] = vm.get("exp_ts", now_ts) + mins * 60
-        u["total_vm_minutes"] += mins
-        await save_db(d)
-    await i.response.send_message(f"Đã cộng +{fmt_dur(mins)} vào máy {vm.get('serial', '')}! Hết hạn mới: <t:{vm['exp_ts']}:R>", ephemeral=True)
-@bot.tree.command(name="getkey", description="Vượt Link4m nhận lượt tạo máy & lượt quay Buff")
-async def cmd_earn(i: discord.Interaction):
-    await send_earn_panel(i)
-@bot.tree.command(name="may", description="Xem máy ảo đang chạy & Bật/Tắt Tự Động Gia Hạn")
-async def cmd_devices(i: discord.Interaction):
-    await send_devices_panel(i)
-@bot.tree.command(name="otp", description="Tạo email tạm thời & quét mã OTP")
-async def cmd_otp(i: discord.Interaction):
-    await send_otp_panel(i)
-@bot.tree.command(name="top", description="Bảng xếp hạng cao thủ Cloud Phone")
-async def cmd_top(i: discord.Interaction):
-    await send_top_panel(i)
-@bot.tree.command(name="node", description="Kiểm tra trạng thái các Server Node")
-async def cmd_node(i: discord.Interaction):
-    await i.response.defer(ephemeral=True)
-    lines = []
-    for node in NODES:
-        try:
-            async with bot.http_session.get(f"{node['url'].rstrip('/')}/health", headers={"x-secret": node["secret"]}, timeout=5) as r:
-                if r.status == 200:
-                    d = await r.json()
-                    lines.append(f"• {node['name']}: Online | Máy chạy: {d['running']}/{d['max']} | RAM trống: {d['ram_free_gb']} GB")
-                else:
-                    lines.append(f"• {node['name']}: Lỗi HTTP {r.status}")
-        except Exception:
-            lines.append(f"• {node['name']}: Offline")
-    await i.followup.send("\n".join(lines), ephemeral=True)
-@bot.tree.command(name="boss", description="[Admin] Sự kiện xả kho, xả code buff & cộng lượt cho khách")
-@app_commands.choices(action=[
-    app_commands.Choice(name="Bật/Tắt Sự Kiện Xả Kho (event)", value="event"),
-    app_commands.Choice(name="Xả kho code buff ra kênh (drop)", value="drop"),
-    app_commands.Choice(name="Cộng/trừ lượt tạo máy (credits)", value="credits"),
-    app_commands.Choice(name="Cộng/trừ lượt quay buff (buffcredits)", value="buffcredits"),
-])
-async def cmd_admin(i: discord.Interaction, action: str, amount: int = 60, user: discord.Member = None, channel: discord.TextChannel = None):
-    if not is_admin(i):
-        return await i.response.send_message("Chỉ Admin mới được phép dùng.", ephemeral=True)
-    if action == "event":
-        ch = channel or i.channel
-        async with LOCK:
-            d = get_db()
-            if amount <= 0:
-                d["event_end_ts"] = 0
-                await save_db(d)
-                return await i.response.send_message("Đã TẮT Sự Kiện Xả Kho.", ephemeral=True)
-            end_ts = int(time.time()) + amount * 60
-            d["event_end_ts"] = end_ts
-            await save_db(d)
-        await ch.send(content="@everyone 🔥 SỰ KIỆN XẢ KHO CLOUD PHONE!", embed=discord.Embed(title="TĂNG MẠNH TỶ LỆ NỔ MỐC 3H – 12H!", description=f"Kết thúc <t:{end_ts}:R>!", color=0xF59E0B))
-        return await i.response.send_message(f"Đã bật sự kiện {amount} phút.", ephemeral=True)
-    if action == "drop":
-        ch = channel or i.channel
-        qty = max(1, min(amount, 20))
-        codes = [gen_code("VIP", 120) for _ in range(qty)]
-        async with LOCK:
-            d = get_db()
-            for c in codes:
-                d.setdefault("buff_codes", {})[c] = {"minutes": 120, "service": "all", "tier": "Xả Kho +2h", "used_by": None}
-            await save_db(d)
-        await ch.send(content="@everyone 🎁 XẢ KHO CODE BUFF +2H!", embed=discord.Embed(title="MÃ BUFF CỘNG GIỜ", description="\n".join(f"{c}" for c in codes) + "\nDùng /buff code:<mã>", color=0xF59E0B))
-        return await i.response.send_message(f"Đã xả {qty} code.", ephemeral=True)
-    if action in ("credits", "buffcredits") and user:
-        key = "credits" if action == "credits" else "buff_credits"
-        async with LOCK:
-            d = get_db()
-            u = get_user(d, user.id)
-            u[key] = max(0, u[key] + amount)
-            val = u[key]
-            await save_db(d)
-        return await i.response.send_message(f"Đã cập nhật {key} của {user.mention} thành {val}.", ephemeral=True)
-    await i.response.send_message("Vui lòng điền đủ tham số.", ephemeral=True)
-async def main():
-    app = web.Application()
-    app.router.add_get("/", handle_getkey_home)
-    app.router.add_get("/getkey", handle_getkey_home)
-    app.router.add_get("/start-getkey", handle_start_getkey)
-    app.router.add_get("/verify", handle_verify)
-    runner = web.AppRunner(app)
-    await runner.setup()
-    await web.TCPSite(runner, "0.0.0.0", WEB_PORT).start()
-    print(f"[WebServer] Listening on 0.0.0.0:{WEB_PORT}", flush=True)
-    async with bot:
-        await bot.start(BOT_TOKEN)
-
-asyncio.run(main())
 
 @bot.tree.command(name="menu", description="Mở bảng điều khiển trung tâm Cloud Phone AI")
-async def cmd_menu(interaction: discord.Interaction):
-    eb = discord.Embed(title="📱 BẢNG ĐIỀU KHIỂN TRUNG TÂM CLOUD PHONE AI", description="• **Hệ thống:** 2 Node (16 Máy Song Song) • Tự cài Google Chrome\n• **Bảo mật:** Treo game 24/7 khi tắt thiết bị & tự xóa sạch dữ liệu khi hết hạn\n• **Ưu đãi:** 72% cơ hội nhận 3h–12h • Bấm các nút bên dưới để thao tác tức thì:", color=0xF59E0B if is_event_active(get_db())[0] else 0xA855F7)
-    await interaction.response.send_message(embed=eb, view=PublicPanelView(), ephemeral=True)
+async def cmd_menu(i: discord.Interaction):
+    eb = discord.Embed(
+        title="📱 BẢNG ĐIỀU KHIỂN TRUNG TÂM CLOUD PHONE AI",
+        description=(
+            "• **Hệ thống:** 2 Node (16 Máy Song Song) • Tự cài sẵn Google Chrome\n"
+            "• **Bảo mật & Treo 24/7:** Tự giảm đồ họa tiết kiệm dữ liệu khi tắt thiết bị & xóa sạch dữ liệu khi hết hạn\n"
+            "• **Ưu đãi:** 72% cơ hội nhận 3h–12h • Bấm các nút bên dưới để thao tác tức thì:"
+        ),
+        color=0xF59E0B if is_event_active(get_db())[0] else 0xA855F7
+    )
+    await i.response.send_message(embed=eb, view=PublicPanelView(), ephemeral=True)
+
+@bot.tree.command(name="get", description="Khởi tạo máy ảo Cloud Phone (1h–12h) tự cài Chrome")
+async def cmd_get(i: discord.Interaction):
+    await handle_get_machine(i)
+
+@bot.tree.command(name="getkey", description="Nhận link vượt GetKey Link4m tự động cộng lượt")
+async def cmd_getkey(i: discord.Interaction):
+    u = get_user(get_db(), i.user.id, i.user.display_name)
+    eb = discord.Embed(
+        title="🔑 CỔNG NHẬN LƯỢT GETKEY TỰ ĐỘNG (6 LẦN/NGÀY)",
+        description=f"• Đã vượt hôm nay: **{u['gk_count']}/6** lượt\n• Truy cập cổng web tự động bên dưới để nhận ngay **+1 Lượt Máy (1h–12h)** và **+1 Lượt Buff**:\n👉 {PUBLIC_URL}/?uid={i.user.id}",
+        color=0x10B981
+    )
+    await i.response.send_message(embed=eb, ephemeral=True)
+
+@bot.tree.command(name="boss", description="[Admin] Bảng điều khiển quản trị & sự kiện xả kho")
+async def cmd_boss(i: discord.Interaction):
+    if i.user.id not in ADMIN_IDS:
+        return await i.response.send_message("⛔ Bạn không có quyền Admin.", ephemeral=True)
+    d = get_db()
+    ev, end_ts = is_event_active(d)
+    eb = discord.Embed(
+        title="👑 BẢNG QUẢN TRỊ TỐI CAO CLOUD PHONE",
+        description=f"• Sự kiện xả kho: **{'ĐANG BẬT' if ev else 'TẮT'}**\n• Tổng Node hoạt động: **{len(NODES)} Node (16 Máy)**",
+        color=0xF59E0B
+    )
+    await i.response.send_message(embed=eb, view=AdminPanelView() if "AdminPanelView" in globals() else None, ephemeral=True)
+
+async def start_all():
+    app = web.Application()
+    app.router.add_get("/", web_home)
+    app.router.add_get("/start-getkey", web_start_getkey)
+    app.router.add_get("/verify", web_verify)
+    app.router.add_get("/health", lambda req: web.json_response({"status": "ok"}))
+    runner = web.AppRunner(app)
+    await runner.setup()
+    site = web.TCPSite(runner, "0.0.0.0", PORT)
+    await site.start()
+    await bot.start(DISCORD_TOKEN)
+
+if __name__ == "__main__":
+    asyncio.run(start_all())
