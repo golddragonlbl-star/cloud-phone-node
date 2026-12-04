@@ -412,70 +412,25 @@ class AutoClickConfirmView(discord.ui.View):
         await i.edit_original_response(embed=discord.Embed(title="🛑 ĐÃ TẮT AUTO-CLICK", description=f"Đã dừng tự động chạm màn hình trên máy **{self.vm['id']}**.", color=0x64748B), view=None)
 
 class PublicPanelView(discord.ui.View):
-    @discord.ui.button(label='Auto-Click AFK', style=discord.ButtonStyle.primary, custom_id='panel_autoclick', row=2)
-    async def btn_autoclick(self, i: discord.Interaction, b: discord.ui.Button):
-        u = get_user(get_db(), i.user.id, i.user.display_name)
-        vms = [v for v in u.get('active_vms', []) if v.get('exp_ts', 0) > time.time()]
-        if not vms:
-            return await i.followup.send('📭 Bạn chưa có máy Cloud Phone nào đang chạy. Hãy bấm **Get Máy** trước nhé!', ephemeral=True)
-        vm = vms[-1]
-        eb = discord.Embed(title='🖱️ XÁC NHẬN CHẾ ĐỘ AUTO-CLICK TREO GAME', description=f'Máy mục tiêu: **{vm["id"]}** ({vm.get("tier","").upper()})\n• Tự động chạm ngẫu nhiên mỗi ~9s chống kick AFK 20 phút Roblox.\n• Hoạt động xuyên suốt ngay cả khi bạn tắt thiết bị.\n\nBấm nút bên dưới để xác nhận:', color=0x38BDF8)
-        await i.followup.send(embed=eb, view=AutoClickConfirmView(vm), ephemeral=True)
+    def __init__(self):
+        super().__init__(timeout=None)
 
-    @discord.ui.button(label='AI Phục Hồi Nhanh', style=discord.ButtonStyle.primary, custom_id='panel_ai_recover', row=2)
-    async def btn_ai_recover(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await interaction.response.defer(ephemeral=True)
-        async with LOCK:
-            d = get_db()
-            u = get_user(d, interaction.user.id, interaction.user.display_name)
-            hist = [v for v in u.get('history', []) if isinstance(v, dict)]
-            logs = u.get('vault_logs', [])
-            u['active_vms'] = [v for v in u.get('active_vms', []) if v.get('exp_ts', 0) > time.time()]
-            await save_db(d)
-        rep = ['🤖 **AI DIAGNOSTIC & RECOVERY HOÀN TẤT**', '• Trạng thái tài khoản: **Sạch lỗi • Đã tối ưu bộ nhớ đệm**', f'• Lượt hiện có: `{u["machine_turns"]}` lượt máy | `{u["buff_turns"]}` lượt Buff', f'• Dữ liệu lưu trữ an toàn: `{len(hist)}` máy từng tạo | `{len(logs)}` nhật ký']
-        if hist:
-            last = hist[0]
-            rep.append(f'🔄 **Khôi phục gần nhất:** `{last.get("id","VM")}` ({last.get("tier","").upper()}) → {last.get("url","N/A")}')
-        await interaction.followup.send(embed=discord.Embed(title='⚡ TRỢ LÝ AI PHỤC HỒI & TỐI ƯU TỨC THÌ', description='\n'.join(rep), color=0x10B981), ephemeral=True)
+    @discord.ui.button(label="🚀 Get Máy (1h–12h)", style=discord.ButtonStyle.success, custom_id="menu_get_vm", row=0)
+    async def btn_get(self, i: discord.Interaction, button: discord.ui.Button):
+        loading_eb = discord.Embed(
+            title="⚙️ AI ĐANG KHỞI TẠO CLOUD PHONE CHO BẠN...",
+            description="```ansi\n\x1b[1;36m[██████████░░░░░░░░░░] 50% — Đang kết nối Node & cấp phát RAM...\x1b[0m\n```\n• Tự động chọn Node khỏe nhất trong cụm 2 Node (16 máy)\n• Cài sẵn **Google Chrome** & kích hoạt chế độ tiết kiệm dữ liệu AFK\n• *Vui lòng giữ nguyên cửa sổ này trong 3–5 giây...*",
+            color=0x38BDF8
+        )
+        loading_eb.set_footer(text="✨ Cloud Phone AI Orchestrator • Đang chuẩn bị thiết bị riêng tư...")
+        await i.response.edit_message(embed=loading_eb, view=None)
+        await handle_get_machine(i, edit_mode=True)
 
-    @discord.ui.button(label="Lịch Sử Tài Khoản", style=discord.ButtonStyle.secondary, custom_id="panel_history", row=2)
-    async def btn_history(self, interaction: discord.Interaction, button: discord.ui.Button):
-        u = get_user(get_db(), interaction.user.id, interaction.user.display_name)
-        logs = u.get("vault_logs", [])
-        vms = u.get("history", [])
-        lines = [f"`[{h['ts']}]` **{h['cat']}**: {h['detail']}" for h in logs[:12]]
-        for v in vms[:8]:
-            if isinstance(v, dict):
-                st = "Đã xóa/Hết hạn" if v.get("destroyed") else "Đang hoạt động"
-                lines.append(f"🖥️ **{v.get('id','VM')}** ({v.get('tier','').upper()}) • `{st}` → [Đã khóa bảo mật]")
-        if not lines:
-            return await interaction.response.send_message("📭 Bạn chưa có lịch sử tài khoản nào.", ephemeral=True)
-        await interaction.response.send_message(embed=discord.Embed(title="📜 LỊCH SỬ TÀI KHOẢN & KHÔI PHỤC", description="\n".join(lines)[:3900], color=0x38BDF8), ephemeral=True)
+    @discord.ui.button(label="🎁 Quay Mã Buff", style=discord.ButtonStyle.primary, custom_id="menu_roll_buff", row=0)
+    async def btn_buff(self, i: discord.Interaction, button: discord.ui.Button):
+        await handle_roll_buff(i)
 
-    def init(self):
-        super().init(timeout=None)
-    @discord.ui.button(label="Get Máy (1h–12h)", style=discord.ButtonStyle.success, custom_id="pub_open_create", row=0)
-    async def open_create(self, i: discord.Interaction, b: discord.ui.Button):
-        await cmd_create.callback(i)
-    @discord.ui.button(label="Quay Mã Buff", style=discord.ButtonStyle.primary, custom_id="pub_open_extend", row=0)
-    async def open_extend(self, i: discord.Interaction, b: discord.ui.Button):
-        d = get_db()
-        u = get_user(d, i.user.id)
-        v = ExtendView(timeout=120)
-        v.uid = i.user.id
-        await i.followup.send(embed=build_buff_embed(i.user, u), view=v, ephemeral=True)
-    @discord.ui.button(label="GetKey (6 Lần/Ngày)", style=discord.ButtonStyle.secondary, custom_id="pub_open_earn", row=0)
-    async def open_earn(self, i: discord.Interaction, b: discord.ui.Button):
-        await send_earn_panel(i)
-    @discord.ui.button(label="Máy & Auto-Renew", style=discord.ButtonStyle.secondary, custom_id="pub_open_devices", row=1)
-    async def open_devices(self, i: discord.Interaction, b: discord.ui.Button):
-        await send_devices_panel(i)
-    @discord.ui.button(label="Lấy Mail OTP", style=discord.ButtonStyle.secondary, custom_id="pub_open_otp", row=1)
-    async def open_otp(self, i: discord.Interaction, b: discord.ui.Button):
-        await send_otp_panel(i)
-    @discord.ui.button(label="Bảng Xếp Hạng", style=discord.ButtonStyle.secondary, custom_id="pub_open_top", row=1)
-    async def open_top(self, i: discord.Interaction, b: discord.ui.Button):
-        await send_top_panel(i)
+
 class OtpView(discord.ui.View):
     def init(self):
         super().init(timeout=None)
@@ -759,6 +714,27 @@ async def on_message(message):
         await m.edit(content="✅ Đã xóa sạch lệnh cũ và đồng bộ xong 4 lệnh chuẩn (`/menu`, `/get`, `/getkey`, `/boss`)! Bấm **Ctrl + R** để tải lại Discord.")
     if hasattr(bot, "process_commands"):
         await bot.process_commands(message)
+
+
+@bot.tree.command(name="may", description="Quản lý máy Cloud Phone đang chạy & bật Auto-Renew")
+async def cmd_may(i: discord.Interaction):
+    await send_my_vms(i)
+
+@bot.tree.command(name="otp", description="Tạo & nhận mã xác minh Mail OTP tạm thời")
+async def cmd_otp(i: discord.Interaction):
+    await send_otp_panel(i)
+
+@bot.tree.command(name="top", description="Xem bảng xếp hạng cộng đồng Cloud Phone")
+async def cmd_top(i: discord.Interaction):
+    await send_top_panel(i)
+
+@bot.tree.command(name="history", description="Xem lịch sử nhận máy, GetKey và thời gian sử dụng")
+async def cmd_history(i: discord.Interaction):
+    u = get_user(get_db(), i.user.id, i.user.display_name)
+    hist = u.get("history", [])[-8:]
+    txt = "\n".join([f"• {h}" for h in hist]) if hist else "• Chưa có lịch sử hoạt động nào."
+    eb = discord.Embed(title="📜 LỊCH SỬ TÀI KHOẢN & THIẾT BỊ", description=f"• Lượt tạo máy còn: **{u.get('vm_tickets',0)}** | Lượt Buff: **{u.get('buff_tickets',0)}**\n• GetKey hôm nay: **{u.get('gk_count',0)}/6**\n\n**Hoạt động gần nhất:**\n{txt}", color=0xA855F7)
+    await i.response.send_message(embed=eb, ephemeral=True)
 
 async def start_all():
     app = web.Application()
