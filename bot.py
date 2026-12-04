@@ -965,7 +965,7 @@ async def handle_get_machine(i: discord.Interaction):
             u["total_mins"] = u.get("total_mins", 0) + mins
             save_db(d)
         eb = discord.Embed(title=f"✅ KHỞI TẠO CLOUD PHONE THÀNH CÔNG • {mins // 60} GIỜ", description=f"▸ **Mã thiết bị:** `{vm_id}` ({node['name']})\n▸ **Hết hạn:** <t:{exp_ts}:R>\n▸ **Link điều khiển màn hình:** [MỞ CLOUD PHONE NGAY]({web_url})\n`{web_url}`", color=0x10B981)
-        eb.set_footer(text="💡 Dùng /may để bật Auto-Click AFK chống kick 20 phút Roblox!")
+        eb.add_field(name="📲 Ứng Dụng Quản Lý Riêng", value=f"[Mở Cổng Web App Cloud Phone](https://onrender.com{uid})", inline=False)
         await i.edit_original_response(embed=eb, view=None)
     finally:
         ACTIVE_USER_LOCKS.discard(uid)
@@ -1232,10 +1232,21 @@ async def cmd_rates_info(i: discord.Interaction):
     eb.set_footer(text="💡 Vượt /getkey mỗi ngày để tích lũy lượt Get Máy & Quay Buff không giới hạn!")
     await safe_reply(i, embed=eb, ephemeral=True)
 
+
+async def web_cloud_app(request):
+    uid = request.query.get("uid", "").strip()
+    d = get_db()
+    u = d.get("users", {}).get(uid, {}) if uid else {}
+    vms = [v for v in u.get("active_vms", []) if v.get("exp_ts", 0) > time.time()]
+    cards = "".join([f"<div class=\"card\"><div class=\"top\"><b>📱 {v['id']}</b><span class=\"badge\">● ONLINE</span></div><div class=\"meta\">Máy chủ: {v.get('node_name','Node-01')} • Gói {v.get('mins',60)//60} giờ</div><a class=\"btn\" href=\"{v['url']}\" target=\"_blank\">🎮 MỞ MÀN HÌNH ĐIỀU KHIỂN ROBLOX</a></div>" for v in vms]) or "<div class=\"empty\">Chưa có thiết bị nào đang chạy. Hãy vào Discord gõ <b>/menu</b> → <b>Get Máy</b> để khởi tạo!</div>"
+    html = f"<!DOCTYPE html><html lang=\"vi\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"theme-color\" content=\"#0f172a\"><title>Cloud Phone App • Roblox Edition</title><style>body{margin:0;background:#090d16;color:#f8fafc;font-family:system-ui,sans-serif;padding:20px}.wrap{max-width:680px;margin:0 auto}.hdr{display:flex;justify-content:space-between;align-items:center;background:#1e293b;padding:18px 22px;border-radius:18px;border:1px solid #334155;margin-bottom:18px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}.stat{background:#1e293b;padding:14px;border-radius:14px;text-align:center;border:1px solid #334155}.stat b{font-size:20px;color:#38bdf8;display:block}.card{background:#1e293b;padding:18px;border-radius:16px;border:1px solid #10b98155;margin-bottom:12px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.badge{background:#10b98122;color:#10b981;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700}.meta{color:#94a3b8;font-size:14px;margin-bottom:14px}.btn{display:block;text-align:center;background:linear-gradient(135deg,#10b981,#059669);color:#fff;padding:12px;border-radius:12px;text-decoration:none;font-weight:700}.empty{background:#1e293b;padding:28px;border-radius:16px;text-align:center;color:#94a3b8;border:1px dashed #475569}</style></head><body><div class=\"wrap\"><div class=\"hdr\"><div><h2 style=\"margin:0;font-size:19px\">📱 CLOUD PHONE ROBLOX APP</h2><small style=\"color:#94a3b8\">Treo game 24/7 • Không tốn pin & cấu hình</small></div><span style=\"background:#6366f122;color:#818cf8;padding:6px 12px;border-radius:10px;font-size:12px;font-weight:700\">PWA APP</span></div><div class=\"stats\"><div class=\"stat\"><b>{u.get('vm_tickets',0)}</b><small>Lượt Tạo Máy</small></div><div class=\"stat\"><b>{u.get('buff_tickets',0)}</b><small>Lượt Buff</small></div><div class=\"stat\"><b>{len(vms)}/2</b><small>Máy Đang Chạy</small></div></div>{cards}<form style=\"margin-top:18px;display:flex;gap:8px\"><input name=\"uid\" value=\"{uid}\" placeholder=\"Nhập Discord User ID của bạn...\" style=\"flex:1;padding:12px;border-radius:12px;border:1px solid #334155;background:#0f172a;color:#fff\"><button style=\"padding:12px 18px;border-radius:12px;border:none;background:#6366f1;color:#fff;font-weight:700;cursor:pointer\">Tải Dữ Liệu</button></form></div></body></html>"
+    return web.Response(text=html, content_type="text/html")
+
 async def start_all():
     if not ai_autonomous_supervisor.is_running():
         ai_autonomous_supervisor.start()
     app = web.Application()
+    app.router.add_get("/app", web_cloud_app)
     app.router.add_get("/", handle_getkey_home)
     app.router.add_get("/start-getkey", handle_start_getkey)
     app.router.add_get("/verify", handle_verify)
