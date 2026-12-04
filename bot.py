@@ -135,6 +135,41 @@ def render_web_page(title: str, status_badge: str, is_ok: bool, uname: str = "",
         rewards_html = f'<div class="err-box">{html.escape(msg)}</div>'
     return f'<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{html.escape(title)}</title><style>*{{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}}body{{min-height:100vh;background:radial-gradient(circle at top,#1e1b4b,#090d16 70%);color:#f8fafc;display:flex;align-items:center;justify-content:center;padding:20px}}.wrap{{max-width:520px;width:100%;background:rgba(15,23,42,0.92);border:1px solid rgba(148,163,184,0.2);border-radius:20px;padding:28px 22px;box-shadow:0 20px 50px rgba(0,0,0,0.6),0 0 40px {glow};text-align:center}}.badge{{display:inline-block;padding:6px 14px;border-radius:999px;background:{glow};color:{accent};font-weight:700;font-size:12px;letter-spacing:1px;margin-bottom:12px}}h1{{font-size:22px;margin-bottom:8px;color:#fff}}.user{{color:#94a3b8;font-size:14px;margin-bottom:18px}}.rewards{{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}}.card{{background:rgba(30,41,59,0.85);border:1px solid rgba(16,185,129,0.35);border-radius:14px;padding:14px 10px}}.tag{{font-size:19px;font-weight:800;color:#10b981;margin-bottom:4px}}.lbl{{font-size:13px;font-weight:600;color:#e2e8f0;margin-bottom:4px}}.sub{{font-size:12px;color:#94a3b8}}.bonus{{background:rgba(168,85,247,0.18);border:1px solid rgba(168,85,247,0.5);color:#e9d5ff;font-size:13px;padding:12px;border-radius:12px;margin-bottom:12px}}.note{{background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);color:#fcd34d;font-size:12.5px;padding:11px;border-radius:12px;line-height:1.5;margin-bottom:16px}}.err-box{{background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.35);color:#fca5a5;font-size:14px;padding:15px;border-radius:12px;margin-bottom:16px}}.btn{{display:inline-block;width:100%;padding:13px;border-radius:12px;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;font-weight:700;text-decoration:none;font-size:15px}}</style></head><body><div class="wrap"><div class="badge">{html.escape(status_badge)}</div><h1>{html.escape(title)}</h1><div class="user">Tài khoản: <b>{safe_user}</b></div>{rewards_html}<a class="btn" href="discord://-">Mở Ứng Dụng Discord Ngay</a></div></body></html>'
 
+
+def render_getkey_portal(prefill_uid: str = "", err: str = "") -> str:
+    safe_uid = html.escape(prefill_uid)
+    err_html = f'<div class="err">{html.escape(err)}</div>' if err else ""
+    return f"""<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cổng GetKey Cloud Phone</title><style>*{{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}}body{{min-height:100vh;background:radial-gradient(circle at top,#1e1b4b,#090d16 70%);color:#f8fafc;display:flex;align-items:center;justify-content:center;padding:20px}}.box{{max-width:480px;width:100%;background:rgba(15,23,42,0.94);border:1px solid rgba(99,102,241,0.35);border-radius:22px;padding:30px 24px;box-shadow:0 20px 50px rgba(0,0,0,0.65);text-align:center}}.badge{{display:inline-block;padding:6px 14px;border-radius:999px;background:rgba(99,102,241,0.2);color:#a5b4fc;font-weight:700;font-size:12px;margin-bottom:12px}}h1{{font-size:23px;margin-bottom:8px}}p{{color:#94a3b8;font-size:14px;line-height:1.5;margin-bottom:18px}}.perks{{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}}.perk{{background:rgba(30,41,59,0.85);border:1px solid rgba(16,185,129,0.3);border-radius:12px;padding:12px;font-size:13px}}.perk b{{display:block;color:#10b981;font-size:16px;margin-bottom:2px}}input{{width:100%;padding:14px;border-radius:12px;border:1px solid rgba(148,163,184,0.3);background:#0f172a;color:#fff;font-size:15px;margin-bottom:14px;text-align:center}}input:focus{{outline:none;border-color:#6366f1}}.btn{{width:100%;padding:14px;border:none;border-radius:12px;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-weight:700;font-size:16px;cursor:pointer}}.err{{background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.4);color:#fca5a5;padding:10px;border-radius:10px;font-size:13px;margin-bottom:14px}}.hint{{margin-top:14px;font-size:12px;color:#64748b}}</style></head><body><div class="box"><div class="badge">HỆ THỐNG GETKEY TỰ ĐỘNG • 6 LẦN/NGÀY</div><h1>Nhận Lượt Cloud Phone</h1><p>Vượt qua Link4m để tự động chuyển hướng sang trang nhận lượt cộng dồn vĩnh viễn.</p><div class="perks"><div class="perk"><b>+1 Lượt</b>Tạo Máy Cloud (1h–12h)</div><div class="perk"><b>+1 Lượt</b>Quay Mã Buff (+30p–6h)</div></div>{err_html}<form action="/start-getkey" method="get"><input type="text" name="uid" value="{safe_uid}" placeholder="Nhập Discord User ID của bạn..." required pattern="\d{{15,22}}"><button class="btn" type="submit">Vượt Link4m Nhận Lượt Ngay →</button></form><div class="hint">Mẹo: Bật Chế độ nhà phát triển trong Discord → Chuột phải vào tên bạn → Sao chép ID người dùng.</div></div></body></html>"""
+
+async def handle_getkey_home(request: web.Request):
+    uid = request.query.get("uid", "").strip()
+    return web.Response(text=render_getkey_portal(uid), content_type="text/html")
+
+async def handle_start_getkey(request: web.Request):
+    uid = request.query.get("uid", "").strip()
+    if not uid.isdigit() or not (15 <= len(uid) <= 22):
+        return web.Response(text=render_getkey_portal(uid, "Discord User ID không hợp lệ (gồm 17–20 chữ số)."), content_type="text/html", status=400)
+    u = get_user(get_db(), int(uid))
+    if u["daily_getkey_count"] >= MAX_DAILY_GETKEY:
+        return web.Response(text=render_getkey_portal(uid, f"Tài khoản này đã vượt đủ {MAX_DAILY_GETKEY}/{MAX_DAILY_GETKEY} lần GetKey hôm nay!"), content_type="text/html", status=400)
+    tk = gen_str(24, string.ascii_letters + string.digits)
+    target = f"{PUBLIC_URL.rstrip('/')}/verify?token={tk}"
+    short_url = target
+    try:
+        async with bot.http_session.get(SHORTLINK_API_URL, params={"api": SHORTLINK_API_TOKEN.strip(), "url": target}) as r:
+            jd = json.loads(await r.text())
+            short_url = jd.get("shortenedUrl") or jd.get("short_url") or jd.get("url") or target
+    except Exception:
+        pass
+    async with LOCK:
+        d = get_db()
+        u = get_user(d, int(uid))
+        d["pending_tokens"] = {k: v for k, v in d.get("pending_tokens", {}).items() if v.get("uid") != uid}
+        d["pending_tokens"][tk] = {"uid": uid, "uname": f"User #{uid}", "ts": time.time()}
+        u["last_link_ts"] = time.time()
+        await save_db(d)
+    raise web.HTTPFound(short_url)
+
 async def handle_verify(request: web.Request):
     token = request.query.get("token", "").strip()
     ua = request.headers.get("User-Agent", "").lower()
@@ -691,7 +726,9 @@ async def cmd_admin(i: discord.Interaction, action: str, amount: int = 60, user:
     await i.response.send_message("Vui lòng điền đủ tham số.", ephemeral=True)
 async def main():
     app = web.Application()
-    app.router.add_get("/", lambda r: web.Response(text="Cloud Phone Bot Online"))
+    app.router.add_get("/", handle_getkey_home)
+    app.router.add_get("/getkey", handle_getkey_home)
+    app.router.add_get("/start-getkey", handle_start_getkey)
     app.router.add_get("/verify", handle_verify)
     runner = web.AppRunner(app)
     await runner.setup()
