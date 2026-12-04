@@ -1307,7 +1307,7 @@ async def start_all():
     app.router.add_get("/robots.txt", web_robots)
     app.router.add_post("/api/batch-afk", web_api_batch_afk)
     app.router.add_get("/api/user", web_api_user)
-    Xapp.router.add_post("/api/login", web_api_login)
+    app.router.add_post("/api/login", web_api_login)
     app.router.add_get("/app", web_cloud_app)
     app.router.add_get("/", handle_getkey_home)
     app.router.add_get("/start-getkey", handle_start_getkey)
