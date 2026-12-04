@@ -346,7 +346,7 @@ class DevicesView(discord.ui.View):
         self.add_item(btn)
     async def toggle_cb(self, i: discord.Interaction):
         if i.user.id != self.uid:
-            return await i.response.send_message("Bảng của người khác!", ephemeral=True)
+            return await i.followup.send("Bảng của người khác!", ephemeral=True)
         async with LOCK:
             d = get_db()
             u = get_user(d, i.user.id)
@@ -417,10 +417,10 @@ class PublicPanelView(discord.ui.View):
         u = get_user(get_db(), i.user.id, i.user.display_name)
         vms = [v for v in u.get('active_vms', []) if v.get('exp_ts', 0) > time.time()]
         if not vms:
-            return await i.response.send_message('📭 Bạn chưa có máy Cloud Phone nào đang chạy. Hãy bấm **Get Máy** trước nhé!', ephemeral=True)
+            return await i.followup.send('📭 Bạn chưa có máy Cloud Phone nào đang chạy. Hãy bấm **Get Máy** trước nhé!', ephemeral=True)
         vm = vms[-1]
         eb = discord.Embed(title='🖱️ XÁC NHẬN CHẾ ĐỘ AUTO-CLICK TREO GAME', description=f'Máy mục tiêu: **{vm["id"]}** ({vm.get("tier","").upper()})\n• Tự động chạm ngẫu nhiên mỗi ~9s chống kick AFK 20 phút Roblox.\n• Hoạt động xuyên suốt ngay cả khi bạn tắt thiết bị.\n\nBấm nút bên dưới để xác nhận:', color=0x38BDF8)
-        await i.response.send_message(embed=eb, view=AutoClickConfirmView(vm), ephemeral=True)
+        await i.followup.send(embed=eb, view=AutoClickConfirmView(vm), ephemeral=True)
 
     @discord.ui.button(label='AI Phục Hồi Nhanh', style=discord.ButtonStyle.primary, custom_id='panel_ai_recover', row=2)
     async def btn_ai_recover(self, interaction: discord.Interaction, button: discord.ui.Button):
@@ -463,7 +463,7 @@ class PublicPanelView(discord.ui.View):
         u = get_user(d, i.user.id)
         v = ExtendView(timeout=120)
         v.uid = i.user.id
-        await i.response.send_message(embed=build_buff_embed(i.user, u), view=v, ephemeral=True)
+        await i.followup.send(embed=build_buff_embed(i.user, u), view=v, ephemeral=True)
     @discord.ui.button(label="GetKey (6 Lần/Ngày)", style=discord.ButtonStyle.secondary, custom_id="pub_open_earn", row=0)
     async def open_earn(self, i: discord.Interaction, b: discord.ui.Button):
         await send_earn_panel(i)
@@ -510,7 +510,7 @@ class OtpView(discord.ui.View):
             d = get_db()
             u = get_user(d, i.user.id)
             if u["daily_mail_count"] >= 5:
-                return await i.response.send_message(f"Hết 5 mail/ngày. Reset sau {to_0h()}.", ephemeral=True)
+                return await i.followup.send(f"Hết 5 mail/ngày. Reset sau {to_0h()}.", ephemeral=True)
             u["daily_mail_count"] += 1
             rem = 5 - u["daily_mail_count"]
             await save_db(d)
@@ -533,12 +533,12 @@ class CreateView(discord.ui.View):
         return cb
     async def interaction_check(self, i: discord.Interaction) -> bool:
         if i.user.id != getattr(self, "uid", 0):
-            await i.response.send_message("Bảng của người khác. Gõ /get nhé!", ephemeral=True)
+            await i.followup.send("Bảng của người khác. Gõ /get nhé!", ephemeral=True)
             return False
         return True
     async def claim(self, i: discord.Interaction, svc: str):
         if i.user.id in ACTIVE_CLAIMS:
-            return await i.response.send_message("Đang khởi tạo máy cho bạn!", ephemeral=True)
+            return await i.followup.send("Đang khởi tạo máy cho bạn!", ephemeral=True)
         ACTIVE_CLAIMS.add(i.user.id)
         try:
             name, emoji, spec_txt, res_txt, ip_loc = SERVICES[svc]
@@ -596,7 +596,7 @@ class CreateView(discord.ui.View):
 class ExtendView(discord.ui.View):
     async def interaction_check(self, i: discord.Interaction) -> bool:
         if i.user.id != getattr(self, "uid", 0):
-            await i.response.send_message("Bảng của người khác. Gõ /buff nhé!", ephemeral=True)
+            await i.followup.send("Bảng của người khác. Gõ /buff nhé!", ephemeral=True)
             return False
         return True
     @discord.ui.button(label="Quay Mã Buff Ngay (+30p đến +6h)", style=discord.ButtonStyle.success)
@@ -628,7 +628,7 @@ async def send_otp_panel(i: discord.Interaction):
             d = get_db()
             u = get_user(d, i.user.id)
             if u["daily_mail_count"] >= 5:
-                return await i.response.send_message(f"Hết 5 mail/ngày. Reset sau {to_0h()}.", ephemeral=True)
+                return await i.followup.send(f"Hết 5 mail/ngày. Reset sau {to_0h()}.", ephemeral=True)
             u["daily_mail_count"] += 1
             rem = 5 - u["daily_mail_count"]
             await save_db(d)
@@ -637,14 +637,14 @@ async def send_otp_panel(i: discord.Interaction):
     eb.add_field(name="EMAIL", value=f"{s['addr']}", inline=False)
     eb.add_field(name="MẬT KHẨU", value=f"{s['pw']}", inline=False)
     eb.add_field(name="Thời hạn", value=f"<t:{s['exp']}:R> ({rem}/5)", inline=True)
-    await i.response.send_message(embed=eb, view=OtpView(), ephemeral=True)
+    await i.followup.send(embed=eb, view=OtpView(), ephemeral=True)
 async def send_earn_panel(i: discord.Interaction):
     uid = str(i.user.id)
     u = get_user(get_db(), i.user.id)
     if u["daily_getkey_count"] >= MAX_DAILY_GETKEY:
-        return await i.response.send_message(embed=discord.Embed(title=f"ĐẠT GIỚI HẠN GETKEY ({MAX_DAILY_GETKEY}/{MAX_DAILY_GETKEY} HÔM NAY)", description=f"Bạn đã vượt đủ {MAX_DAILY_GETKEY} lần hôm nay! Reset sau: {to_0h()}.", color=0xF59E0B), ephemeral=True)
+        return await i.followup.send(embed=discord.Embed(title=f"ĐẠT GIỚI HẠN GETKEY ({MAX_DAILY_GETKEY}/{MAX_DAILY_GETKEY} HÔM NAY)", description=f"Bạn đã vượt đủ {MAX_DAILY_GETKEY} lần hôm nay! Reset sau: {to_0h()}.", color=0xF59E0B), ephemeral=True)
     if time.time() - u.get("last_link_ts", 0) < 30:
-        return await i.response.send_message(f"Đợi {int(30 - (time.time() - u['last_link_ts']))}s trước khi tạo link mới.", ephemeral=True)
+        return await i.followup.send(f"Đợi {int(30 - (time.time() - u['last_link_ts']))}s trước khi tạo link mới.", ephemeral=True)
     await i.response.defer(ephemeral=True)
     tk = gen_str(24, string.ascii_letters + string.digits)
     target = f"{PUBLIC_URL.rstrip('/')}/verify?token={tk}"
@@ -671,7 +671,7 @@ async def send_devices_panel(i: discord.Interaction):
     items = u.get("history", [])[:6]
     auto_on = u.get("auto_renew", False)
     if not items:
-        return await i.response.send_message(embed=discord.Embed(title="CHƯA CÓ THIẾT BỊ", description="Gõ /get để tạo máy!", color=0x64748B), view=DevicesView(i.user.id, auto_on), ephemeral=True)
+        return await i.followup.send(embed=discord.Embed(title="CHƯA CÓ THIẾT BỊ", description="Gõ /get để tạo máy!", color=0x64748B), view=DevicesView(i.user.id, auto_on), ephemeral=True)
     now_ts = int(time.time())
     eb = discord.Embed(title="DANH SÁCH THIẾT BỊ & TỰ ĐỘNG GIA HẠN", description="Bấm nút bên dưới để Bật/Tắt Tự Động Gia Hạn khi máy còn dưới 5 phút:", color=0x6366F1)
     for idx, x in enumerate(items, 1):
@@ -680,7 +680,7 @@ async def send_devices_panel(i: discord.Interaction):
             buff_st = f"Đã buff: {x.get('cloud_ext_key', 'ACTIVE')}" if x.get("buffed") else "Chưa buff (0/1)"
             st_txt = f"Còn hạn <t:{exp_ts}:R>" if exp_ts > now_ts else "Hết phiên"
             eb.add_field(name=f"#{idx} • {x['svc']} ({st_txt})", value=f"Mã: {x.get('serial', '')} • {fmt_dur(x.get('mins', 60))} | {buff_st}\n{x['acc']}", inline=False)
-    await i.response.send_message(embed=eb, view=DevicesView(i.user.id, auto_on), ephemeral=True)
+    await i.followup.send(embed=eb, view=DevicesView(i.user.id, auto_on), ephemeral=True)
 async def send_top_panel(i: discord.Interaction):
     d = get_db()
     ranked = sorted(d.get("users", {}).items(), key=lambda kv: kv[1].get("total_vm_minutes", 0), reverse=True)[:10]
@@ -692,7 +692,7 @@ async def send_top_panel(i: discord.Interaction):
         tag = medals[idx - 1] if idx <= 3 else f"#{idx}"
         lines.append(f"{tag} <@{uid_s}> — Tổng: {fmt_dur(mins)} • {info.get('total_claimed', 0)} máy")
     desc = "\n".join(lines) if lines else "Chưa có dữ liệu xếp hạng. Hãy là người đầu tiên dùng /get!"
-    await i.response.send_message(embed=discord.Embed(title="BẢNG XẾP HẠNG CAO THỦ CLOUD PHONE", description=desc, color=0xF59E0B), ephemeral=True)
+    await i.followup.send(embed=discord.Embed(title="BẢNG XẾP HẠNG CAO THỦ CLOUD PHONE", description=desc, color=0xF59E0B), ephemeral=True)
 
 @bot.tree.command(name="menu", description="Mở bảng điều khiển trung tâm Cloud Phone AI")
 async def cmd_menu(i: discord.Interaction):
@@ -705,7 +705,7 @@ async def cmd_menu(i: discord.Interaction):
         ),
         color=0xF59E0B if is_event_active(get_db())[0] else 0xA855F7
     )
-    await i.response.send_message(embed=eb, view=PublicPanelView(), ephemeral=True)
+    await i.followup.send(embed=eb, view=PublicPanelView(), ephemeral=True)
 
 @bot.tree.command(name="get", description="Khởi tạo máy ảo Cloud Phone (1h–12h) tự cài Chrome")
 async def cmd_get(i: discord.Interaction):
@@ -719,12 +719,12 @@ async def cmd_getkey(i: discord.Interaction):
         description=f"• Đã vượt hôm nay: **{u['gk_count']}/6** lượt\n• Truy cập cổng web tự động bên dưới để nhận ngay **+1 Lượt Máy (1h–12h)** và **+1 Lượt Buff**:\n👉 {PUBLIC_URL}/?uid={i.user.id}",
         color=0x10B981
     )
-    await i.response.send_message(embed=eb, ephemeral=True)
+    await i.followup.send(embed=eb, ephemeral=True)
 
 @bot.tree.command(name="boss", description="[Admin] Bảng điều khiển quản trị & sự kiện xả kho")
 async def cmd_boss(i: discord.Interaction):
     if i.user.id not in ADMIN_IDS:
-        return await i.response.send_message("⛔ Bạn không có quyền Admin.", ephemeral=True)
+        return await i.followup.send("⛔ Bạn không có quyền Admin.", ephemeral=True)
     d = get_db()
     ev, end_ts = is_event_active(d)
     eb = discord.Embed(
@@ -732,7 +732,7 @@ async def cmd_boss(i: discord.Interaction):
         description=f"• Sự kiện xả kho: **{'ĐANG BẬT' if ev else 'TẮT'}**\n• Tổng Node hoạt động: **{len(NODES)} Node (16 Máy)**",
         color=0xF59E0B
     )
-    await i.response.send_message(embed=eb, view=AdminPanelView() if "AdminPanelView" in globals() else None, ephemeral=True)
+    await i.followup.send(embed=eb, view=AdminPanelView() if "AdminPanelView" in globals() else None, ephemeral=True)
 
 
 @bot.command(name="xoalenh")
