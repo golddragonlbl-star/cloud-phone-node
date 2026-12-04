@@ -393,7 +393,7 @@ class PublicPanelView(discord.ui.View):
         for v in vms[:8]:
             if isinstance(v, dict):
                 st = "Đã xóa/Hết hạn" if v.get("destroyed") else "Đang hoạt động"
-                lines.append(f"🖥️ **{v.get('id','VM')}** ({v.get('tier','').upper()}) • `{st}` → {v.get('url','N/A')}")
+                lines.append(f"🖥️ **{v.get('id','VM')}** ({v.get('tier','').upper()}) • `{st}` → [Đã khóa bảo mật]")
         if not lines:
             return await interaction.response.send_message("📭 Bạn chưa có lịch sử tài khoản nào.", ephemeral=True)
         await interaction.response.send_message(embed=discord.Embed(title="📜 LỊCH SỬ TÀI KHOẢN & KHÔI PHỤC", description="\n".join(lines)[:3900], color=0x38BDF8), ephemeral=True)

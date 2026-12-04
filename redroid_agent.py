@@ -2,7 +2,7 @@ from fastapi import FastAPI, Header, HTTPException
 import subprocess, psutil, random, string, time, re, os
 app = FastAPI()
 SECRET = "CloudPhone2026"
-MAX_VMS = 2
+MAX_VMS = 4
 def gen_id(n=6): return "".join(random.choices(string.ascii_lowercase + string.digits, k=n))
 def running_vms():
     r = subprocess.run(["docker", "ps", "--filter", "name=rd_", "--format", "{{.Names}}"], capture_output=True, text=True)
@@ -15,8 +15,8 @@ def health(x_secret: str = Header(None)):
 def provision(user_id: str, tier: str = "standard", x_secret: str = Header(None)):
     if x_secret != SECRET: raise HTTPException(403, "Invalid secret")
     if len(running_vms()) >= MAX_VMS: raise HTTPException(503, "Node full")
-    ram_map = {"standard": "2g", "pro": "3g", "vip": "4g"}
-    cpu_map = {"standard": "1.0", "pro": "1.5", "vip": "2.0"}
+    ram_map = {"standard": "1536m", "pro": "2g", "vip": "2560m"}
+    cpu_map = {"standard": "0.5", "pro": "0.75", "vip": "1.0"}
     cid = gen_id()
     rd_name = f"rd_{cid}"
     port = random.randint(16080, 16999)
@@ -40,6 +40,7 @@ def provision(user_id: str, tier: str = "standard", x_secret: str = Header(None)
 @app.post("/destroy")
 def destroy(rd_name: str, web_name: str = "", x_secret: str = Header(None)):
     if x_secret != SECRET: raise HTTPException(403, "Invalid secret")
-    subprocess.run(["docker", "rm", "-f", rd_name], stderr=subprocess.DEVNULL)
+    subprocess.run(["docker", "rm", "-f", "-v", rd_name], stderr=subprocess.DEVNULL)
     if web_name.isdigit(): subprocess.run(["kill", "-9", web_name], stderr=subprocess.DEVNULL)
-    return {"deleted": rd_name}
+    subprocess.run(["docker", "volume", "prune", "-f"], stderr=subprocess.DEVNULL)
+    return {"deleted": rd_name, "wiped": True}
