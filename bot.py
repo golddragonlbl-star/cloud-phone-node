@@ -965,7 +965,7 @@ async def handle_get_machine(i: discord.Interaction):
             u["total_mins"] = u.get("total_mins", 0) + mins
             save_db(d)
         eb = discord.Embed(title=f"✅ KHỞI TẠO CLOUD PHONE THÀNH CÔNG • {mins // 60} GIỜ", description=f"▸ **Mã thiết bị:** `{vm_id}` ({node['name']})\n▸ **Hết hạn:** <t:{exp_ts}:R>\n▸ **Link điều khiển màn hình:** [MỞ CLOUD PHONE NGAY]({web_url})", color=0x10B981)
-        eb.add_field(name="📲 Ứng Dụng Quản Lý Riêng", value=f"[Mở Cổng Web App Cloud Phone](https://onrender.com{uid})", inline=False)
+        eb.add_field(name="📲 Ứng Dụng Quản Lý Riêng", value=f"[Mở Cổng Web App Cloud Phone](https://cloud-phone-node.onrender.com/app?uid={uid})", inline=False)
         await i.edit_original_response(embed=eb, view=None)
     finally:
         ACTIVE_USER_LOCKS.discard(uid)
