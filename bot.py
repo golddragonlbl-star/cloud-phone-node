@@ -737,9 +737,10 @@ async def cmd_history(i: discord.Interaction):
 
 
 def get_all_nodes(d: dict) -> list:
-    extra = d.get("custom_nodes", [])
-    seen = {n["url"] for n in NODES}
-    return NODES + [n for n in extra if n.get("url") not in seen]
+    merged = {n["name"]: n for n in NODES}
+    for n in d.get("custom_nodes", []):
+        merged[n["name"]] = n
+    return list(merged.values())
 
 @bot.tree.command(name="addnode", description="[Admin] Gắn thêm Server Node mới để tăng sức chứa lên 100+ máy")
 async def cmd_addnode(i: discord.Interaction, name: str, url: str):
