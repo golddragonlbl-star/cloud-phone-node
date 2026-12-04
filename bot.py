@@ -769,21 +769,22 @@ AI_NODE_STATUS = {}
 async def ai_probe_nodes():
     nodes = get_all_nodes(get_db())
     healthy = []
-    for n in nodes:
-        t0 = time.time()
-        try:
-            async with bot.http_session.get(f"{n['url']}/health", headers={"x-secret": n.get("secret", NODE_SECRET)}, timeout=aiohttp.ClientTimeout(total=15)) as r:
-                if r.status == 200:
-                    data = await r.json()
-                    ping = round((time.time() - t0) * 1000)
-                    info = {"ok": True, "running": data.get("running", 0), "max": data.get("max", 16), "ram": data.get("ram_free_gb", 0), "ping": ping}
-                    AI_NODE_STATUS[n["name"]] = info
-                    if info["running"] < info["max"]:
-                        healthy.append((info["running"], ping, n))
-                else:
-                    AI_NODE_STATUS[n["name"]] = {"ok": False, "err": f"HTTP {r.status}"}
-        except Exception:
-            AI_NODE_STATUS[n["name"]] = {"ok": False, "err": "Offline / Tunnel Closed"}
+    async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15)) as sess:
+        for n in nodes:
+            t0 = time.time()
+            try:
+                async with sess.get(f"{n['url']}/health", headers={"x-secret": n.get("secret", NODE_SECRET)}) as r:
+                    if r.status == 200:
+                        data = await r.json()
+                        ping = round((time.time() - t0) * 1000)
+                        info = {"ok": True, "running": data.get("running", 0), "max": data.get("max", 12), "ram": data.get("ram_free_gb", 0), "ping": ping}
+                        AI_NODE_STATUS[n["name"]] = info
+                        if info["running"] < info["max"]:
+                            healthy.append((info["running"], ping, n))
+                    else:
+                        AI_NODE_STATUS[n["name"]] = {"ok": False, "err": f"HTTP {r.status}"}
+            except Exception as ex:
+                AI_NODE_STATUS[n["name"]] = {"ok": False, "err": str(ex)[:50]}
     healthy.sort(key=lambda x: (x[0], x[1]))
     return [x[2] for x in healthy]
 
