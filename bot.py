@@ -1,3 +1,4 @@
+LIVE_ACCOUNTS = {}
 APP_HTML = '<!DOCTYPE html><html><head><meta charset=utf-8><title>Cloudphone Control Box</title><style>*{box-sizing:border-box}body{margin:0;background:#eef2f6;font-family:sans-serif;display:flex;min-height:100vh}.side{width:200px;background:#fff;border-right:1px solid #e2e8f0;padding:16px}.main{flex:1}.bar{background:#fff;border-bottom:1px solid #e2e8f0;padding:12px 18px;display:flex;gap:12px;align-items:center;justify-content:space-between}.grid{padding:18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--w,220px),1fr));gap:14px}.box{background:#0f172a;border-radius:10px;overflow:hidden;border:1px solid #cbd5e1}.top,.nav{background:#1e293b;color:#fff;padding:7px 10px;font-size:12px;display:flex;justify-content:space-between}.nav a{color:#34d399;text-decoration:none;font-weight:700}iframe{width:100%;aspect-ratio:9/18;border:0;display:block}.emp{grid-column:1/-1;background:#fff;padding:44px;text-align:center;border-radius:12px}button{border:0;padding:6px 12px;border-radius:6px;color:#fff;font-weight:700;cursor:pointer}</style></head><body><div class=side><h3 style=color:#2563eb;margin-top:0>Cloudphone</h3><p>May: <b>__CNT__/__MAX__</b></p><p>Luot may: <b>__VMT__</b></p><p>Luot Buff: <b>__BFT__</b></p><form><input name=uid value=__UID__ placeholder=UserID style=width:100%;padding:7px;margin-bottom:6px><button style=background:#2563eb;width:100%>Ket noi</button></form></div><div class=main><div class=bar><div>Man nho <input type=range min=170 max=340 value=220 oninput=document.documentElement.style.setProperty("--w",this.value+"px")> Man chinh <label><input type=checkbox onchange=document.querySelectorAll(".chk").forEach(c=c.checked=this.checked);upd()> Chon tat ca</label></div><div><button style=background:#10b981 onclick=afk(true)>Ghi AFK</button> <button style=background:#ef4444 onclick=afk(false)>Dung AFK</button> <span id=cnt style=background:#64748b;color:#fff;padding:6px 10px;border-radius:6px;font-size:12px>Dang chon 0 thiet bi</span></div></div><div class=grid>__CARDS__</div></div><script>function upd(){document.getElementById("cnt").innerText="Dang chon "+document.querySelectorAll(".chk:checked").length+" thiet bi"}async function afk(e){const ids=[...document.querySelectorAll(".chk:checked")].map(c=c.value);if(!ids.length)return alert("Chon it nhat 1 may!");await fetch("/api/batch-afk",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({uid:"__UID__",vm_ids:ids,enable:e})});location.reload()}</script></body></html>'
 NODE_SECRET = "CloudPhone2026"
 import discord
@@ -972,6 +973,9 @@ async def handle_get_machine(i: discord.Interaction):
         eb = discord.Embed(title='KHOI TAO CLOUD PHONE THANH CONG', description=f'Me may: `{vm_obj.get("id")}` | Thoi han: **{mins} phut**\nEmail: `{tmp_mail}`\nMat khau: `{tmp_pass}`', color=0x10B981)
         v_btn = discord.ui.View()
         v_btn.add_item(discord.ui.Button(label='Mo Web App Cloudphone PRO', url=os.getenv('RENDER_EXTERNAL_URL','https://cloud-phone-node.onrender.com').rstrip('/')+'/app', style=discord.ButtonStyle.link))
+        u['vm_tickets'] = max(0, u.get('vm_tickets', 0) - 1)
+        eb.add_field(name='Lượt tạo máy còn lại', value=str(u['vm_tickets']), inline=True)
+        LIVE_ACCOUNTS[tmp_mail.lower()] = {'pass': tmp_pass, 'exp_ts': vm_obj.get('exp_ts', time.time()+7200), 'vm': vm_obj}
         vm_obj['email'] = tmp_mail
         vm_obj['pass'] = tmp_pass
         save_db(d)
@@ -1294,6 +1298,8 @@ async def web_api_login(request):
     d = get_db()
     now = time.time()
     mat = []
+    la = LIVE_ACCOUNTS.get(em)
+    if la and la.get('exp_ts',0) > now and la.get('pass') == pw: mat.append(la['vm'])
     for ux in d.get("users",{}).values():
         for v in ux.get("active_vms",[]):
             if v.get("exp_ts",0) > now and v.get("email","").lower() == em and v.get("pass","") == pw:
