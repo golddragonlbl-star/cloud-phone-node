@@ -365,9 +365,9 @@ def build_out_of_turns_embed(u: dict) -> discord.Embed:
     gk_rem = max(0, MAX_DAILY_GETKEY - u["daily_getkey_count"])
     desc = f"▸ Lượt Free hôm nay (0/1): Không cộng dồn qua ngày.\n▸ Vượt /getkey: Cộng dồn vĩnh viễn! Hôm nay bạn còn {gk_rem}/{MAX_DAILY_GETKEY} lượt GetKey (Lần thứ 6 có tỷ lệ nổ thưởng thêm)."
     eb = discord.Embed(title="BẠN ĐÃ HẾT LƯỢT TẠO MÁY", description=desc, color=0xEF4444)
-    eb.add_field(name="Free ngày", value="0/1 lượt", inline=True)
-    eb.add_field(name="GetKey tích lũy", value=f"{u['credits']} lượt", inline=True)
-    eb.add_field(name="Reset ngày sau", value=f"{to_0h()}", inline=True)
+    embed.add_field(name="Free ngày", value="0/1 lượt", inline=True)
+    embed.add_field(name="GetKey tích lũy", value=f"{u['credits']} lượt", inline=True)
+    embed.add_field(name="Reset ngày sau", value=f"{to_0h()}", inline=True)
     return eb
 def build_create_embed(user: discord.Member, srv: str, d: dict) -> discord.Embed:
     u = get_user(d, user.id)
@@ -376,17 +376,17 @@ def build_create_embed(user: discord.Member, srv: str, d: dict) -> discord.Embed
     ev_banner = f"\n🔥 SỰ KIỆN XẢ KHO: Tăng mạnh tỷ lệ nổ mốc 3h – 12h! (Kết thúc <t:{ev_end}:R>)\n" if ev_on else "\n💡 Lượt Free dùng trong ngày • Lượt GetKey cộng dồn vĩnh viễn!\n"
     lines = [f"{em} {nm} (1h–12h)\n┗ {dm} | Màn hình {sp} | {ip}" for k, (nm, em, dm, sp, ip) in SERVICES.items()]
     eb = discord.Embed(title=f"TRUNG TÂM CLOUD PHONE • {srv.upper()}", description=f"{ev_banner}", color=0xF59E0B if ev_on else 0x8B5CF6)
-    eb.add_field(name="Free ngày", value=f"{free_avail}/1 lượt", inline=True)
-    eb.add_field(name="GetKey (Cộng dồn)", value=f"{u['credits']} lượt", inline=True)
-    eb.add_field(name="Reset ngày", value=f"{to_0h()}", inline=True)
-    eb.add_field(name="CHỌN CẤU HÌNH MÁY ẢO", value="\n".join(lines), inline=False)
+    embed.add_field(name="Free ngày", value=f"{free_avail}/1 lượt", inline=True)
+    embed.add_field(name="GetKey (Cộng dồn)", value=f"{u['credits']} lượt", inline=True)
+    embed.add_field(name="Reset ngày", value=f"{to_0h()}", inline=True)
+    embed.add_field(name="CHỌN CẤU HÌNH MÁY ẢO", value="\n".join(lines), inline=False)
     return eb
 def build_buff_embed(user: discord.Member, u: dict) -> discord.Embed:
     free_b = 0 if is_clone_account(user) else u["daily_free_buff"]
     eb = discord.Embed(title="TRẠM QUAY & KÍCH HOẠT MÃ BUFF", description="Quay mốc cộng giờ (+30p đến +6h) nạp trực tiếp vào Cloud Phone (1 máy tối đa 1 mã).", color=0x0EA5E9)
-    eb.add_field(name="Buff Free (Ngày)", value=f"{free_b}/1 lượt", inline=True)
-    eb.add_field(name="Buff GetKey (Cộng dồn)", value=f"{u['buff_credits']} lượt", inline=True)
-    eb.add_field(name="Tự Động Gia Hạn", value=f"{'BẬT' if u.get('auto_renew') else 'TẮT'}", inline=True)
+    embed.add_field(name="Buff Free (Ngày)", value=f"{free_b}/1 lượt", inline=True)
+    embed.add_field(name="Buff GetKey (Cộng dồn)", value=f"{u['buff_credits']} lượt", inline=True)
+    embed.add_field(name="Tự Động Gia Hạn", value=f"{'BẬT' if u.get('auto_renew') else 'TẮT'}", inline=True)
     return eb
 
 class AutoClickConfirmView(discord.ui.View):
@@ -469,7 +469,7 @@ class OtpView(discord.ui.View):
                 data = {}
             txt = (data.get("textBody") or data.get("body") or "").strip()[:240]
             otp = re.search(r"\b(\d{4,8})\b", f"{m.get('subject', '')} {txt}")
-            eb.add_field(name=f"{'OTP: ' + otp.group(1) if otp else 'Thư'} • {m.get('subject', '')[:30]}", value=f"{txt or '(Trống)'}", inline=False)
+            embed.add_field(name=f"{'OTP: ' + otp.group(1) if otp else 'Thư'} • {m.get('subject', '')[:30]}", value=f"{txt or '(Trống)'}", inline=False)
         await i.edit_original_response(embed=eb, view=OtpView())
     @discord.ui.button(label="Đổi Mail Mới", style=discord.ButtonStyle.secondary, custom_id="otp_new")
     async def new_btn(self, i: discord.Interaction, b: discord.ui.Button):
@@ -483,9 +483,9 @@ class OtpView(discord.ui.View):
             await save_db(d)
         s = new_temp_mail(i.user.id)
         eb = discord.Embed(title="TRẠM EMAIL TẠM THỜI & OTP", color=0x0EA5E9)
-        eb.add_field(name="EMAIL", value=f"{s['addr']}", inline=False)
-        eb.add_field(name="MẬT KHẨU", value=f"{s['pw']}", inline=False)
-        eb.add_field(name="Thời hạn", value=f"<t:{s['exp']}:R> ({rem}/5)", inline=True)
+        embed.add_field(name="EMAIL", value=f"{s['addr']}", inline=False)
+        embed.add_field(name="MẬT KHẨU", value=f"{s['pw']}", inline=False)
+        embed.add_field(name="Thời hạn", value=f"<t:{s['exp']}:R> ({rem}/5)", inline=True)
         await i.response.edit_message(embed=eb, view=OtpView())
 class CreateView(discord.ui.View):
     def setup_items(self, uid: int):
@@ -601,9 +601,9 @@ async def send_otp_panel(i: discord.Interaction):
             await save_db(d)
         s = new_temp_mail(i.user.id)
     eb = discord.Embed(title="TRẠM EMAIL TẠM THỜI & OTP", color=0x0EA5E9)
-    eb.add_field(name="EMAIL", value=f"{s['addr']}", inline=False)
-    eb.add_field(name="MẬT KHẨU", value=f"{s['pw']}", inline=False)
-    eb.add_field(name="Thời hạn", value=f"<t:{s['exp']}:R> ({rem}/5)", inline=True)
+    embed.add_field(name="EMAIL", value=f"{s['addr']}", inline=False)
+    embed.add_field(name="MẬT KHẨU", value=f"{s['pw']}", inline=False)
+    embed.add_field(name="Thời hạn", value=f"<t:{s['exp']}:R> ({rem}/5)", inline=True)
     await safe_reply(i, embed=eb, view=OtpView(), ephemeral=True)
 async def send_earn_panel(i: discord.Interaction):
     uid = str(i.user.id)
@@ -646,7 +646,7 @@ async def send_devices_panel(i: discord.Interaction):
             exp_ts = x.get("exp_ts", now_ts)
             buff_st = f"Đã buff: {x.get('cloud_ext_key', 'ACTIVE')}" if x.get("buffed") else "Chưa buff (0/1)"
             st_txt = f"Còn hạn <t:{exp_ts}:R>" if exp_ts > now_ts else "Hết phiên"
-            eb.add_field(name=f"#{idx} • {x['svc']} ({st_txt})", value=f"Mã: {x.get('serial', '')} • {fmt_dur(x.get('mins', 60))} | {buff_st}\n{x['acc']}", inline=False)
+            embed.add_field(name=f"#{idx} • {x['svc']} ({st_txt})", value=f"Mã: {x.get('serial', '')} • {fmt_dur(x.get('mins', 60))} | {buff_st}\n{x['acc']}", inline=False)
     await safe_reply(i, embed=eb, view=DevicesView(i.user.id, auto_on), ephemeral=True)
 async def send_top_panel(i: discord.Interaction):
     d = get_db()
@@ -966,7 +966,7 @@ async def handle_get_machine(i: discord.Interaction):
             u.setdefault("active_vms", []).append(vm_obj)
             u["total_mins"] = u.get("total_mins", 0) + mins
             save_db(d)
-        eb.add_field(name="📲 Ứng Dụng Quản Lý Riêng", value=f"[Mở Cổng Web App Cloud Phone](https://cloud-phone-node.onrender.com/app?uid={uid})", inline=False)
+        embed.add_field(name="📲 Ứng Dụng Quản Lý Riêng", value=f"[Mở Cổng Web App Cloud Phone](https://cloud-phone-node.onrender.com/app?uid={uid})", inline=False)
         await i.edit_original_response(embed=eb, view=None)
     finally:
         ACTIVE_USER_LOCKS.discard(uid)
@@ -1013,9 +1013,9 @@ async def cmd_menu_clean(i: discord.Interaction):
             description=f"{banner}\n\n▸ **Free ngày (1/1):** Không cộng dồn qua ngày.\n▸ **GetKey (Tối đa 6 lần/ngày):** Cộng dồn vĩnh viễn + Thưởng mốc lần 6.\n▸ **Auto-Renew:** Tự động gia hạn trước khi hết giờ trong `/may`.",
             color=0xA855F7
         )
-        eb.add_field(name="Lượt Tạo Máy", value=f"`{u.get('vm_tickets', 0)}` lượt", inline=True)
-        eb.add_field(name="Lượt Quay Buff", value=f"`{u.get('buff_tickets', 0)}` lượt", inline=True)
-        eb.add_field(name="GetKey Hôm Nay", value=f"`{u.get('gk_count', 0)}/6` lần", inline=True)
+        embed.add_field(name="Lượt Tạo Máy", value=f"`{u.get('vm_tickets', 0)}` lượt", inline=True)
+        embed.add_field(name="Lượt Quay Buff", value=f"`{u.get('buff_tickets', 0)}` lượt", inline=True)
+        embed.add_field(name="GetKey Hôm Nay", value=f"`{u.get('gk_count', 0)}/6` lần", inline=True)
         await i.response.send_message(embed=eb, view=PublicPanelView(), ephemeral=True)
     except Exception as e:
         import traceback
@@ -1139,7 +1139,7 @@ async def cmd_may_v2(i: discord.Interaction):
         return await safe_reply(i, embed=discord.Embed(title="📱 CHƯA CÓ CLOUD PHONE ĐANG CHẠY", description="▸ Dùng **`/menu`** và bấm **Get Máy (1h–12h)** để khởi tạo thiết bị ngay!", color=0x64748B), ephemeral=True)
     eb = discord.Embed(title=f"📱 THIẾT BỊ CỦA BẠN ({len(vms)}/2 MÁY)", description="▸ Bấm vào link bên dưới để mở màn hình điều khiển trên trình duyệt:", color=0x10B981)
     for v in vms:
-        eb.add_field(name=f"🟢 {v['id']} ({v.get('node_name', 'Node-01')})", value=f"▸ Hết hạn: <t:{v['exp_ts']}:R>\n▸ Truy cập: [Mở Màn Hình Cloud Phone]({v['url']})", inline=False)
+        embed.add_field(name=f"🟢 {v['id']} ({v.get('node_name', 'Node-01')})", value=f"▸ Hết hạn: <t:{v['exp_ts']}:R>\n▸ Truy cập: [Mở Màn Hình Cloud Phone]({v['url']})", inline=False)
     await safe_reply(i, embed=eb, ephemeral=True)
 
 
@@ -1193,7 +1193,7 @@ async def cmd_may_v2(i: discord.Interaction):
         return await safe_reply(i, embed=discord.Embed(title="📱 CHƯA CÓ CLOUD PHONE ĐANG CHẠY", description="▸ Dùng **`/menu`** và bấm **Get Máy (1h–12h)** để khởi tạo thiết bị ngay!", color=0x64748B), ephemeral=True)
     eb = discord.Embed(title=f"📱 THIẾT BỊ CỦA BẠN ({len(vms)}/2 MÁY)", description="▸ Bấm vào link bên dưới để mở màn hình điều khiển:", color=0x10B981)
     for v in vms:
-        eb.add_field(name=f"🟢 {v['id']} ({v.get('node_name', 'Node-01')})", value=f"▸ Hết hạn: <t:{v['exp_ts']}:R>\n▸ Truy cập: [Mở Màn Hình Cloud Phone]({v['url']})", inline=False)
+        embed.add_field(name=f"🟢 {v['id']} ({v.get('node_name', 'Node-01')})", value=f"▸ Hết hạn: <t:{v['exp_ts']}:R>\n▸ Truy cập: [Mở Màn Hình Cloud Phone]({v['url']})", inline=False)
     await safe_reply(i, embed=eb, ephemeral=True)
 
 @bot.tree.command(name="top", description="Bảng xếp hạng cao thủ treo Cloud Phone")
@@ -1220,12 +1220,12 @@ async def cmd_rates_info(i: discord.Interaction):
         description="▸ Toàn bộ vòng quay đều đảm bảo **tối thiểu 1 giờ** trở lên:",
         color=0x38BDF8
     )
-    eb.add_field(
+    embed.add_field(
         name="🚀 Tỷ Lệ Get Máy (1h – 12h)",
         value="• **1 giờ:** `55%` *(Phổ biến)*\n• **2 giờ:** `25%`\n• **3 giờ:** `10%`\n• **4 giờ:** `5%`\n• **6 giờ:** `3%`\n• **12 giờ:** `2%` *(Siêu hiếm)*",
         inline=True
     )
-    eb.add_field(
+    embed.add_field(
         name="🎁 Tỷ Lệ Quay Mã Buff (+1h – +6h)",
         value="• **+1 giờ:** `20%`\n• **+2 giờ:** `20%`\n• **+3 giờ:** `20%`\n• **+4 giờ:** `20%`\n• **+6 giờ:** `20%`\n*(Chia đều 100% mọi mốc)*",
         inline=True
