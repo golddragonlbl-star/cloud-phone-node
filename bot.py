@@ -772,7 +772,7 @@ async def ai_probe_nodes():
     for n in nodes:
         t0 = time.time()
         try:
-            async with bot.http_session.get(f"{n['url']}/health", headers={"x-secret": n.get("secret", NODE_SECRET)}, timeout=aiohttp.ClientTimeout(total=4)) as r:
+            async with bot.http_session.get(f"{n['url']}/health", headers={"x-secret": n.get("secret", NODE_SECRET)}, timeout=aiohttp.ClientTimeout(total=15)) as r:
                 if r.status == 200:
                     data = await r.json()
                     ping = round((time.time() - t0) * 1000)
