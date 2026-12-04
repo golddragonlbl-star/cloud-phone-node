@@ -1233,6 +1233,10 @@ async def cmd_rates_info(i: discord.Interaction):
     await safe_reply(i, embed=eb, ephemeral=True)
 
 
+
+async def web_robots(request):
+    return web.Response(text="User-agent: *\nDisallow: /verify\nAllow: /\nAllow: /app\n", content_type="text/plain")
+
 async def web_cloud_app(request):
     uid = request.query.get("uid", "").strip()
     d = get_db()
@@ -1252,6 +1256,7 @@ async def start_all():
     if not ai_autonomous_supervisor.is_running():
         ai_autonomous_supervisor.start()
     app = web.Application()
+    app.router.add_get("/robots.txt", web_robots)
     app.router.add_get("/app", web_cloud_app)
     app.router.add_get("/", handle_getkey_home)
     app.router.add_get("/start-getkey", handle_start_getkey)
