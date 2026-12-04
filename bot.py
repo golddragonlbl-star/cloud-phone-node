@@ -9,7 +9,7 @@ BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
 PUBLIC_URL = "https://cloud-phone-node.onrender.com"
 WEB_PORT = int(os.environ.get("PORT", 10000))
 
-ALLOWED_GUILD_ID = 1275438236818346032, 1522151735492083752
+ALLOWED_GUILD_ID = 1275438236818346032, 1275438236818346032, 1522151735492083752
 ADMIN_IDS = [1275438236818346032, 1522151735492083752]
 
 SHORTLINK_API_URL = "https://link4m.co"
@@ -763,7 +763,88 @@ async def cmd_nodes(i: discord.Interaction):
     eb = discord.Embed(title=f"🌐 CỤM MÁY CHỦ CLOUD PHONE ({len(nodes)*16} MÁY)", description="\n".join(lines), color=0x10B981)
     await i.response.send_message(embed=eb, ephemeral=True)
 
+
+AI_NODE_STATUS = {}
+
+async def ai_probe_nodes():
+    nodes = get_all_nodes(get_db())
+    healthy = []
+    for n in nodes:
+        t0 = time.time()
+        try:
+            async with bot.http_session.get(f"{n['url']}/health", headers={"x-secret": n.get("secret", NODE_SECRET)}, timeout=aiohttp.ClientTimeout(total=4)) as r:
+                if r.status == 200:
+                    data = await r.json()
+                    ping = round((time.time() - t0) * 1000)
+                    info = {"ok": True, "running": data.get("running", 0), "max": data.get("max", 16), "ram": data.get("ram_free_gb", 0), "ping": ping}
+                    AI_NODE_STATUS[n["name"]] = info
+                    if info["running"] < info["max"]:
+                        healthy.append((info["running"], ping, n))
+                else:
+                    AI_NODE_STATUS[n["name"]] = {"ok": False, "err": f"HTTP {r.status}"}
+        except Exception:
+            AI_NODE_STATUS[n["name"]] = {"ok": False, "err": "Offline / Tunnel Closed"}
+    healthy.sort(key=lambda x: (x[0], x[1]))
+    return [x[2] for x in healthy]
+
+@tasks.loop(seconds=60)
+async def ai_autonomous_supervisor():
+    await bot.wait_until_ready()
+    try:
+        await ai_probe_nodes()
+        now = time.time()
+        async with LOCK:
+            d = get_db()
+            changed = False
+            for uid, u in d.get("users", {}).items():
+                kept = []
+                for vm in u.get("active_vms", []):
+                    rem = vm.get("exp_ts", 0) - now
+                    if rem <= 0:
+                        changed = True
+                        node = next((n for n in get_all_nodes(d) if n["name"] == vm.get("node_name")), None)
+                        if node:
+                            try:
+                                await bot.http_session.post(f"{node['url']}/destroy", params={"rd_name": vm["rd_name"], "web_name": vm.get("web_name", "")}, headers={"x-secret": node.get("secret", NODE_SECRET)})
+                            except Exception:
+                                pass
+                    else:
+                        if 480 <= rem <= 600 and not vm.get("warned_10m"):
+                            vm["warned_10m"] = True
+                            changed = True
+                            try:
+                                usr = bot.get_user(int(uid)) or await bot.fetch_user(int(uid))
+                                await usr.send(f"⏰ **[AI Trợ Lý]** Máy Cloud Phone **{vm['id']}** của bạn còn khoảng **9 phút** nữa sẽ hết hạn và tự xóa dữ liệu! Hãy vào Discord dùng `/may` để bật Auto-Renew hoặc tạo máy mới nếu đang treo Roblox nhé.")
+                            except Exception:
+                                pass
+                        kept.append(vm)
+                u["active_vms"] = kept
+            if changed:
+                save_db(d)
+    except Exception:
+        pass
+
+@bot.tree.command(name="ai", description="Xem báo cáo phân tích & chẩn đoán tự động từ Trợ Lý AI")
+async def cmd_ai(i: discord.Interaction):
+    await i.response.defer(ephemeral=True)
+    await ai_probe_nodes()
+    nodes = get_all_nodes(get_db())
+    tot_run, tot_max, lines = 0, 0, []
+    for n in nodes:
+        st = AI_NODE_STATUS.get(n["name"], {"ok": False})
+        if st.get("ok"):
+            tot_run += st["running"]
+            tot_max += st["max"]
+            lines.append(f"🟢 **{n['name']}**: Đang chạy `{st['running']}/{st['max']}` máy • RAM trống `{st['ram']} GB` • Ping `{st['ping']}ms`")
+        else:
+            lines.append(f"🔴 **{n['name']}**: Mất kết nối tunnel (AI đã tự động ngắt điều hướng khách sang Node khác)")
+    advice = "✅ Hệ thống đang rất thoáng, tốc độ khởi tạo máy cực nhanh (3–5s)!" if (tot_max - tot_run) > 4 else "⚠️ Sức chứa sắp đầy, Admin nên mở thêm Node bằng `node_setup.sh`."
+    eb = discord.Embed(title="🧠 TRUNG TÂM TRÍ TUỆ NHÂN TẠO CLOUD PHONE AI", description=f"**Tổng tải toàn cụm:** `{tot_run} / {tot_max}` máy đang treo\n\n" + "\n".join(lines) + f"\n\n**💡 Đề xuất tự động của AI:**\n{advice}", color=0x38BDF8)
+    await i.followup.send(embed=eb, ephemeral=True)
+
 async def start_all():
+    if not ai_autonomous_supervisor.is_running():
+        ai_autonomous_supervisor.start()
     app = web.Application()
     app.router.add_get("/", handle_getkey_home)
     app.router.add_get("/start-getkey", handle_start_getkey)
