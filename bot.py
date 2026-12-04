@@ -6,7 +6,7 @@ import aiohttp, asyncio, json, os, re, time, random, string, html
 from datetime import datetime, timezone, timedelta
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
-PUBLIC_URL = "https://onrender.com"
+PUBLIC_URL = "https://cloud-phone-node.onrender.com"
 WEB_PORT = int(os.environ.get("PORT", 10000))
 
 ALLOWED_GUILD_ID = 1522151735492083752
