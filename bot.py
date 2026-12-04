@@ -200,12 +200,7 @@ class Bot(commands.Bot):
         self.add_view(OtpView())
         self.add_view(PublicPanelView())
         self.add_view(OutOfTurnsView())
-        app = web.Application()
-        app.router.add_get("/", lambda r: web.Response(text="Cloud Phone Bot Online"))
-        app.router.add_get("/verify", handle_verify)
-        runner = web.AppRunner(app)
-        await runner.setup()
-        await web.TCPSite(runner, "0.0.0.0", WEB_PORT).start()
+
         self.auto_renew_loop.start()
         try:
             g = discord.Object(id=ALLOWED_GUILD_ID)
@@ -694,4 +689,15 @@ async def cmd_admin(i: discord.Interaction, action: str, amount: int = 60, user:
             await save_db(d)
         return await i.response.send_message(f"Đã cập nhật {key} của {user.mention} thành {val}.", ephemeral=True)
     await i.response.send_message("Vui lòng điền đủ tham số.", ephemeral=True)
-bot.run(BOT_TOKEN)
+async def main():
+    app = web.Application()
+    app.router.add_get("/", lambda r: web.Response(text="Cloud Phone Bot Online"))
+    app.router.add_get("/verify", handle_verify)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    await web.TCPSite(runner, "0.0.0.0", WEB_PORT).start()
+    print(f"[WebServer] Listening on 0.0.0.0:{WEB_PORT}", flush=True)
+    async with bot:
+        await bot.start(BOT_TOKEN)
+
+asyncio.run(main())
