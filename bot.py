@@ -252,7 +252,7 @@ class Bot(commands.Bot):
             await self.tree.sync(guild=g)
         except Exception:
             await self.tree.sync()
-    @tasks.loop(seconds=60)
+    @tasks.loop(seconds=180)
     async def auto_renew_loop(self):
         now_ts = int(time.time())
         notifications, destroy_jobs = [], []
