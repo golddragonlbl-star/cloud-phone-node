@@ -773,7 +773,7 @@ async def ai_probe_nodes():
         for n in nodes:
             t0 = time.time()
             try:
-                async with sess.get(f"{n['url']}/health", headers={"x-secret": n.get("secret", NODE_SECRET)}) as r:
+                async with sess.get(n["url"]+"/health", headers={"x-secret": n.get("secret", NODE_SECRET)}) as r:
                     if r.status == 200:
                         data = await r.json()
                         ping = round((time.time() - t0) * 1000)
