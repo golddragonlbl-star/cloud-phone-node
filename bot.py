@@ -733,6 +733,17 @@ async def cmd_boss(i: discord.Interaction):
     )
     await i.response.send_message(embed=eb, view=AdminPanelView() if "AdminPanelView" in globals() else None, ephemeral=True)
 
+
+@bot.command(name="xoalenh")
+async def xoalenh(ctx):
+    if ctx.author.id not in ADMIN_IDS:
+        return
+    m = await ctx.send("⏳ Đang quét sạch toàn bộ lệnh cũ và đồng bộ lại 4 lệnh chuẩn...")
+    bot.tree.clear_commands(guild=ctx.guild)
+    await bot.tree.sync(guild=ctx.guild)
+    await bot.tree.sync()
+    await m.edit(content="✅ Đã xóa sạch toàn bộ lệnh thừa/trùng và đồng bộ lại 4 lệnh chuẩn (`/menu`, `/get`, `/getkey`, `/boss`)! Hãy bấm **Ctrl + R** để tải lại Discord.")
+
 async def start_all():
     app = web.Application()
     app.router.add_get("/", web_home)
