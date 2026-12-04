@@ -841,6 +841,26 @@ async def cmd_ai(i: discord.Interaction):
     eb = discord.Embed(title="🧠 TRUNG TÂM TRÍ TUỆ NHÂN TẠO CLOUD PHONE AI", description=f"**Tổng tải toàn cụm:** `{tot_run} / {tot_max}` máy đang treo\n\n" + "\n".join(lines) + f"\n\n**💡 Đề xuất tự động của AI:**\n{advice}", color=0x38BDF8)
     await i.followup.send(embed=eb, ephemeral=True)
 
+
+async def handle_ai_register_node(request):
+    if request.headers.get("x-secret") != NODE_SECRET:
+        return web.json_response({"error": "unauthorized"}, status=403)
+    data = await request.json()
+    name = data.get("name", "Node-01")
+    url = data.get("url", "").strip().rstrip("/")
+    if not url:
+        return web.json_response({"error": "missing url"}, status=400)
+    async with LOCK:
+        d = get_db()
+        cn = [x for x in d.get("custom_nodes", []) if x.get("name") != name]
+        cn.append({"name": name, "url": url, "secret": NODE_SECRET})
+        d["custom_nodes"] = cn
+        for n in NODES:
+            if n["name"] == name:
+                n["url"] = url
+        save_db(d)
+    return web.json_response({"status": "synced", "name": name, "url": url})
+
 async def start_all():
     if not ai_autonomous_supervisor.is_running():
         ai_autonomous_supervisor.start()
@@ -849,6 +869,7 @@ async def start_all():
     app.router.add_get("/start-getkey", handle_start_getkey)
     app.router.add_get("/verify", handle_verify)
     app.router.add_get("/health", lambda req: web.json_response({"status": "ok"}))
+    app.router.add_post("/ai/register-node", handle_ai_register_node)
     runner = web.AppRunner(app)
     await runner.setup()
     site = web.TCPSite(runner, "0.0.0.0", WEB_PORT)
