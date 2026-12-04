@@ -678,7 +678,7 @@ async def cmd_getkey(i: discord.Interaction):
 
 @bot.tree.command(name="boss", description="[Admin] Bảng điều khiển quản trị & sự kiện xả kho")
 async def cmd_boss(i: discord.Interaction):
-    if i.user.id not in ADMIN_IDS:
+    if not (i.user.id in ADMIN_IDS or (i.guild and i.user.id == i.guild.owner_id) or await bot.is_owner(i.user)):
         return await i.followup.send("⛔ Bạn không có quyền Admin.", ephemeral=True)
     d = get_db()
     ev, end_ts = is_event_active(d)
@@ -744,7 +744,7 @@ def get_all_nodes(d: dict) -> list:
 
 @bot.tree.command(name="addnode", description="[Admin] Gắn thêm Server Node mới để tăng sức chứa lên 100+ máy")
 async def cmd_addnode(i: discord.Interaction, name: str, url: str):
-    if i.user.id not in ADMIN_IDS:
+    if not (i.user.id in ADMIN_IDS or (i.guild and i.user.id == i.guild.owner_id) or await bot.is_owner(i.user)):
         return await i.response.send_message("⛔ Chỉ Admin mới dùng được lệnh này.", ephemeral=True)
     clean_url = url.strip().rstrip("/")
     async with LOCK:
