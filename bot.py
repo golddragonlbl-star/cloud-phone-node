@@ -1,3 +1,4 @@
+APP_HTML = '<!DOCTYPE html><html><head><meta charset=utf-8><title>Cloudphone Control Box</title><style>*{box-sizing:border-box}body{margin:0;background:#eef2f6;font-family:sans-serif;display:flex;min-height:100vh}.side{width:200px;background:#fff;border-right:1px solid #e2e8f0;padding:16px}.main{flex:1}.bar{background:#fff;border-bottom:1px solid #e2e8f0;padding:12px 18px;display:flex;gap:12px;align-items:center;justify-content:space-between}.grid{padding:18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--w,220px),1fr));gap:14px}.box{background:#0f172a;border-radius:10px;overflow:hidden;border:1px solid #cbd5e1}.top,.nav{background:#1e293b;color:#fff;padding:7px 10px;font-size:12px;display:flex;justify-content:space-between}.nav a{color:#34d399;text-decoration:none;font-weight:700}iframe{width:100%;aspect-ratio:9/18;border:0;display:block}.emp{grid-column:1/-1;background:#fff;padding:44px;text-align:center;border-radius:12px}button{border:0;padding:6px 12px;border-radius:6px;color:#fff;font-weight:700;cursor:pointer}</style></head><body><div class=side><h3 style=color:#2563eb;margin-top:0>Cloudphone</h3><p>May: <b>__CNT__/__MAX__</b></p><p>Luot may: <b>__VMT__</b></p><p>Luot Buff: <b>__BFT__</b></p><form><input name=uid value=__UID__ placeholder=UserID style=width:100%;padding:7px;margin-bottom:6px><button style=background:#2563eb;width:100%>Ket noi</button></form></div><div class=main><div class=bar><div>Man nho <input type=range min=170 max=340 value=220 oninput=document.documentElement.style.setProperty("--w",this.value+"px")> Man chinh <label><input type=checkbox onchange=document.querySelectorAll(".chk").forEach(c=c.checked=this.checked);upd()> Chon tat ca</label></div><div><button style=background:#10b981 onclick=afk(true)>Ghi AFK</button> <button style=background:#ef4444 onclick=afk(false)>Dung AFK</button> <span id=cnt style=background:#64748b;color:#fff;padding:6px 10px;border-radius:6px;font-size:12px>Dang chon 0 thiet bi</span></div></div><div class=grid>__CARDS__</div></div><script>function upd(){document.getElementById("cnt").innerText="Dang chon "+document.querySelectorAll(".chk:checked").length+" thiet bi"}async function afk(e){const ids=[...document.querySelectorAll(".chk:checked")].map(c=c.value);if(!ids.length)return alert("Chon it nhat 1 may!");await fetch("/api/batch-afk",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({uid:"__UID__",vm_ids:ids,enable:e})});location.reload()}</script></body></html>'
 NODE_SECRET = "CloudPhone2026"
 import discord
 from discord import app_commands
@@ -1263,15 +1264,17 @@ async def web_api_batch_afk(request):
     return web.json_response({"ok": True, "updated": cnt, "afk": enable})
 
 async def web_cloud_app(request):
-    uid = request.query.get("uid","").strip()
-    d = get_db()
-    u = d.get("users",{}).get(uid,{}) if uid else {}
-    vms = [v for v in u.get("active_vms",[]) if v.get("exp_ts",0) > time.time()]
-    max_u = 6 if (uid.isdigit() and int(uid) in ADMIN_IDS) else 2
-    cards = "".join(["<div class=box><div class=top><label><input type=checkbox class=chk value="+v["id"]+" onchange=upd()> Phone "+str(i)+"</label><span>"+v["id"]+" | "+str(max(0,int((v["exp_ts"]-time.time())//60)))+"p</span></div><iframe src="+v["url"]+"></iframe><div class=nav><a href="+v["url"]+" target=_blank>Man chinh</a><span>Back</span><span>Home</span></div></div>" for i,v in enumerate(vms,1)]) or "<div class=emp>Chua co may chay. Vao Discord go /menu -> Get May!</div>"
-    tpl = open("app_tpl.html",encoding="utf-8").read()
-    html = tpl.replace("__UID__", uid).replace("__CNT__", str(len(vms))).replace("__MAX__", str(max_u)).replace("__VMT__", str(u.get("vm_tickets",0))).replace("__BFT__", str(u.get("buff_tickets",0))).replace("__CARDS__", cards)
-    return web.Response(text=html, content_type="text/html")
+    try:
+        uid = request.query.get("uid","").strip()
+        d = get_db()
+        u = d.get("users",{}).get(uid,{}) if uid else {}
+        vms = [v for v in u.get("active_vms",[]) if v.get("exp_ts",0) > time.time()]
+        max_u = 6 if (uid.isdigit() and int(uid) in ADMIN_IDS) else 2
+        cards = "".join(["<div class=box><div class=top><label><input type=checkbox class=chk value="+str(v.get("id",""))+" onchange=upd()> Phone "+str(i)+"</label><span>"+str(v.get("id",""))+" | "+str(max(0,int((v.get("exp_ts",0)-time.time())//60)))+"p</span></div><iframe src="+str(v.get("url",""))+"></iframe><div class=nav><a href="+str(v.get("url",""))+" target=_blank>Man chinh</a><span>Back</span><span>Home</span></div></div>" for i,v in enumerate(vms,1)]) or "<div class=emp>Chua co may chay. Vao Discord go /menu -> Get May!</div>"
+        html = APP_HTML.replace("__UID__", uid).replace("__CNT__", str(len(vms))).replace("__MAX__", str(max_u)).replace("__VMT__", str(u.get("vm_tickets",0))).replace("__BFT__", str(u.get("buff_tickets",0))).replace("__CARDS__", cards)
+        return web.Response(text=html, content_type="text/html")
+    except Exception as ex:
+        return web.Response(text="ERR: "+str(ex), content_type="text/plain")
 
 
 async def start_all():
