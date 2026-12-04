@@ -1275,7 +1275,7 @@ async def web_api_user(request):
     d = get_db()
     u = d.get("users",{}).get(uid,{}) if uid else {}
     vms = [v for v in u.get("active_vms",[]) if v.get("exp_ts",0) > time.time()]
-    return web.json_response({"uid":uid,"vm_tickets":u.get("vm_tickets",0),"buff_tickets":u.get("buff_tickets",0),"total_mins":u.get("total_mins",0),"vms":vms}, headers={"Access-Control-Allow-Origin":"*"})
+    return web.json_response({"uid":uid,"vm_tickets":u.get("vm_tickets",0),"buff_tickets":u.get("buff_tickets",0),"total_mins":u.get("total_mins",0),"is_admin":(uid.isdigit() and int(uid) in ADMIN_IDS),"vms":vms}, headers={"Access-Control-Allow-Origin":"*"})
 
 async def start_all():
     if not ai_autonomous_supervisor.is_running():
