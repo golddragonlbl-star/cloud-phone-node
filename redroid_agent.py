@@ -3,7 +3,7 @@ import subprocess, psutil, random, string, time, re, os, threading
 
 app = FastAPI()
 SECRET = "CloudPhone2026"
-MAX_VMS = 8
+MAX_VMS = 10
 CHROME_APK = "/tmp/chrome.apk"
 AFK_STATE = {}
 
@@ -24,7 +24,7 @@ def setup_vm_background(rd_name: str):
             "curl", "-L", "-s",
             "https://github.com",
             "-o", CHROME_APK
-        ], timeout=120)
+        ], timeout=100)
     for _ in range(45):
         time.sleep(2)
         chk = subprocess.run(["docker", "exec", rd_name, "adb", "shell", "getprop", "sys.boot_completed"], capture_output=True, text=True)
@@ -36,7 +36,7 @@ def setup_vm_background(rd_name: str):
         ["settings", "put", "global", "window_animation_scale", "0"],
         ["settings", "put", "global", "transition_animation_scale", "0"],
         ["settings", "put", "global", "animator_duration_scale", "0"],
-        ["cmd", "netpolicy", "set", "restrict-background", "true"]
+        ["cmd", "netpolicy", "set", "restrict-background", "true"], ["wm", "size", "540x960"], ["wm", "density", "160"]
     ]
     for c in cmds:
         subprocess.run(["docker", "exec", rd_name, "adb", "shell", *c], stderr=subprocess.DEVNULL)
@@ -57,12 +57,12 @@ def auto_guardian_loop():
                 viewing = has_active_viewer(vm)
                 prev_afk = AFK_STATE.get(vm, False)
                 if not viewing and not prev_afk:
-                    subprocess.run(["docker", "exec", vm, "adb", "shell", "wm", "size", "360x640"], stderr=subprocess.DEVNULL)
-                    subprocess.run(["docker", "exec", vm, "adb", "shell", "wm", "density", "120"], stderr=subprocess.DEVNULL)
+                    subprocess.run(["docker", "exec", vm, "adb", "shell", "wm", "size", "270x480"], stderr=subprocess.DEVNULL)
+                    subprocess.run(["docker", "exec", vm, "adb", "shell", "wm", "density", "100"], stderr=subprocess.DEVNULL)
                     AFK_STATE[vm] = True
                 elif viewing and prev_afk:
-                    subprocess.run(["docker", "exec", vm, "adb", "shell", "wm", "size", "reset"], stderr=subprocess.DEVNULL)
-                    subprocess.run(["docker", "exec", vm, "adb", "shell", "wm", "density", "reset"], stderr=subprocess.DEVNULL)
+                    subprocess.run(["docker", "exec", vm, "adb", "shell", "wm", "size", "540x960"], stderr=subprocess.DEVNULL)
+                    subprocess.run(["docker", "exec", vm, "adb", "shell", "wm", "density", "160"], stderr=subprocess.DEVNULL)
                     AFK_STATE[vm] = False
             mem = psutil.virtual_memory()
             if mem.percent > 85 and vms:
@@ -113,8 +113,8 @@ def provision(user_id: str, tier: str = "standard", x_secret: str = Header(None)
         raise HTTPException(403, "Invalid secret")
     if len(running_vms()) >= MAX_VMS:
         raise HTTPException(503, "Node full")
-    ram_map = {"standard": "1200m", "pro": "1500m", "vip": "1800m"}
-    cpu_map = {"standard": "0.3", "pro": "0.4", "vip": "0.5"}
+    ram_map = {"standard": "1000m", "pro": "1000m", "vip": "1400m"}
+    cpu_map = {"standard": "0.25", "pro": "0.3", "vip": "0.4"}
     cid = gen_id()
     rd_name = f"rd_{cid}"
     port = random.randint(16080, 16999)
@@ -122,7 +122,7 @@ def provision(user_id: str, tier: str = "standard", x_secret: str = Header(None)
     r1 = subprocess.run([
         "docker", "run", "-d", "--privileged", "--restart", "unless-stopped",
         "--shm-size=1g", *kvm_args, "--name", rd_name,
-        "--memory", ram_map.get(tier, "1200m"), "--cpus", cpu_map.get(tier, "0.3"),
+        "--memory", ram_map.get(tier, "1000m"), "--cpus", cpu_map.get(tier, "0.3"),
         "-p", f"{port}:6080",
         "-e", "EMULATOR_DEVICE=Nexus 5", "-e", "WEB_VNC=true",
         "budtmo/docker-android:emulator_9.0"

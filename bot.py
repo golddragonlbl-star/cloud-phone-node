@@ -419,7 +419,7 @@ class PublicPanelView(discord.ui.View):
     async def btn_get(self, i: discord.Interaction, button: discord.ui.Button):
         loading_eb = discord.Embed(
             title="⚙️ AI ĐANG KHỞI TẠO CLOUD PHONE CHO BẠN...",
-            description="```ansi\n\x1b[1;36m[██████████░░░░░░░░░░] 50% — Đang kết nối Node & cấp phát RAM...\x1b[0m\n```\n• Tự động chọn Node khỏe nhất trong cụm 2 Node (16 máy)\n• Cài sẵn **Google Chrome** & kích hoạt chế độ tiết kiệm dữ liệu AFK\n• *Vui lòng giữ nguyên cửa sổ này trong 3–5 giây...*",
+            description="```ansi\n\x1b[1;36m[██████████░░░░░░░░░░] 50% — Đang kết nối Node & cấp phát RAM...\x1b[0m\n```\n• Tự động chọn Node khỏe nhất trong cụm 2 Node (20 máy)\n• Cài sẵn **Google Chrome** & kích hoạt chế độ tiết kiệm dữ liệu AFK\n• *Vui lòng giữ nguyên cửa sổ này trong 3–5 giây...*",
             color=0x38BDF8
         )
         loading_eb.set_footer(text="✨ Cloud Phone AI Orchestrator • Đang chuẩn bị thiết bị riêng tư...")
@@ -654,7 +654,7 @@ async def cmd_menu(i: discord.Interaction):
     eb = discord.Embed(
         title="📱 BẢNG ĐIỀU KHIỂN TRUNG TÂM CLOUD PHONE AI",
         description=(
-            "• **Hệ thống:** 2 Node (16 Máy Song Song) • Tự cài sẵn Google Chrome\n"
+            "• **Hệ thống:** 2 Node (20 Máy Song Song) • Tự cài sẵn Google Chrome\n"
             "• **Bảo mật & Treo 24/7:** Tự giảm đồ họa tiết kiệm dữ liệu khi tắt thiết bị & xóa sạch dữ liệu khi hết hạn\n"
             "• **Ưu đãi:** 72% cơ hội nhận 3h–12h • Bấm các nút bên dưới để thao tác tức thì:"
         ),
