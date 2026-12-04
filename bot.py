@@ -18,7 +18,7 @@ MAX_DAILY_GETKEY = 6
 MIN_LINK_SECONDS = 12
 
 NODES = [
-    {"name": "Node-01", "url": "", "secret": "CloudPhone2026"},
+    {"name": "Node-01", "url": "https://buildings-counter-://trycloudflare.com", "secret": "CloudPhone2026"},
 ]
 
 SERVICES = {
