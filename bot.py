@@ -966,7 +966,7 @@ async def handle_get_machine(i: discord.Interaction):
             u.setdefault("active_vms", []).append(vm_obj)
             u["total_mins"] = u.get("total_mins", 0) + mins
             save_db(d)
-        eb = discord.Embed(title="KHOI TAO CLOUD PHONE THANH CONG", description=f"Ma may: `{vm_obj.get('id')}` | Thoi han: **{mins} phut**\n[Mo Cong Web App Cloudphone PRO](https://cloud-phone-nodeabout:sanitized{uid})", color=0x10B981)
+        eb = discord.Embed(title="KHOI TAO CLOUD PHONE THANH CONG", description=f"Ma may: `{vm_obj.get('id')}` | Thoi han: **{mins} phut**\nEmail tam thoi (tu xoa khi het han): `{vm_obj.get('id').lower()}@1secmail.com`\n[Mo Cong Web App Cloudphone PRO](https://cloud-phone-node.onrenhttps://der.comp)", color=0x10B981)
         await i.edit_original_response(embed=eb, view=None)
     finally:
         ACTIVE_USER_LOCKS.discard(uid)
