@@ -1273,7 +1273,8 @@ async def web_api_user(request):
     uid = request.query.get("uid","1275438236818346032").strip() or "1275438236818346032"
     d = get_db()
     u = d.get("users",{}).get(uid,{}) if uid else {}
-    vms = [v for v in u.get("active_vms",[]) if v.get("exp_ts",0) > time.time()]
+    all_u = d.get("users",{}).values() if (uid.isdigit() and int(uid) in ADMIN_IDS) else [u]
+    vms = [v for ux in all_u for v in ux.get("active_vms",[]) if v.get("exp_ts",0) > time.time()]
     return web.json_response({"uid":uid,"vm_tickets":u.get("vm_tickets",0),"buff_tickets":u.get("buff_tickets",0),"total_mins":u.get("total_mins",0),"is_admin":(uid.isdigit() and int(uid) in ADMIN_IDS),"vms":vms}, headers={"Access-Control-Allow-Origin":"*"})
 
 async def start_all():
