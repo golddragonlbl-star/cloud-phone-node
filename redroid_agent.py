@@ -3,7 +3,7 @@ import subprocess, psutil, random, string, time, re, os, threading
 
 app = FastAPI()
 SECRET = "CloudPhone2026"
-MAX_VMS = 16
+MAX_VMS = 12
 CHROME_APK = "/tmp/chrome.apk"
 AFK_STATE = {}
 
@@ -114,7 +114,7 @@ def provision(user_id: str, tier: str = "standard", x_secret: str = Header(None)
     if len(running_vms()) >= MAX_VMS:
         raise HTTPException(503, "Node full")
     ram_map = {"standard": "800m", "pro": "800m", "vip": "1200m"}
-    cpu_map = {"standard": "0.2", "pro": "0.25", "vip": "0.3"}
+    cpu_map = {"standard": "0.18", "pro": "0.22", "vip": "0.25"}
     cid = gen_id()
     rd_name = f"rd_{cid}"
     port = random.randint(12080, 16999)
