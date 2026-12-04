@@ -908,30 +908,30 @@ async def on_all_tree_errors(i: discord.Interaction, error: discord.app_commands
 
 async def safe_reply(i: discord.Interaction, content=None, embed=None, view=None, ephemeral=True):
     kw = {"ephemeral": ephemeral}
-    if content is not None: kw["content"] = content
+    if content is not None: kw["content"] = str(content)
     if embed is not None: kw["embed"] = embed
     if view is not None: kw["view"] = view
     if i.response.is_done():
-        await safe_reply(i, **kw)
-    else:
-        await safe_reply(i, **kw)
+        return await i.followup.send(**kw)
+    return await i.response.send_message(**kw)
 
 @bot.tree.command(name="menu", description="Mở Bảng Điều Khiển AI Cloud Phone Roblox")
 async def cmd_menu_clean(i: discord.Interaction):
-    d = get_db()
-    u = get_user(d, i.user.id)
-    tot_run = sum(v.get("running", 0) for v in AI_NODE_STATUS.values() if v.get("ok"))
-    tot_max = sum(v.get("max", 12) for v in AI_NODE_STATUS.values() if v.get("ok")) or 12
-    eb = discord.Embed(
-        title="✨ TRUNG TÂM ĐIỀU KHIỂN CLOUD PHONE AI • ROBLOX EDITION",
-        description=f"Xin chào **{i.user.display_name}**! Hệ thống **AI Autopilot** đang vận hành 24/7:\n\n🌐 **Cụm máy chủ:** `{tot_run} / {tot_max}` máy đang treo\n🎟️ **Lượt tạo máy:** `{u.get('vm_tickets', 0)}` lượt (Ngẫu nhiên **1h – 12h**)\n🎁 **Lượt Quay Buff:** `{u.get('buff_tickets', 0)}` lượt\n🔑 **GetKey hôm nay:** `{u.get('gk_count', 0)}/6` lượt\n\n⚡ *Bấm **Get Máy** bên dưới, khung này sẽ tự chuyển sang màn hình đang tải Cloud Phone!*",
-        color=0x38BDF8
-    )
-    eb.set_footer(text="🤖 Cloud Phone AI • /getkey nhận lượt • /may quản lý máy • /ai kiểm tra")
-    await safe_reply(i, embed=eb, view=PublicPanelView(), ephemeral=True)
-
-
-ACTIVE_USER_LOCKS = set()
+    try:
+        d = get_db()
+        u = get_user(d, i.user.id)
+        tot_run = sum(v.get("running", 0) for v in AI_NODE_STATUS.values() if v.get("ok"))
+        tot_max = sum(v.get("max", 12) for v in AI_NODE_STATUS.values() if v.get("ok")) or 12
+        eb = discord.Embed(
+            title="✨ TRUNG TÂM ĐIỀU KHIỂN CLOUD PHONE AI • ROBLOX EDITION",
+            description=f"Xin chào **{i.user.display_name}**! Hệ thống **AI Autopilot** đang vận hành 24/7:\n\n🌐 **Cụm máy chủ:** `{tot_run} / {tot_max}` máy đang treo\n🎟️ **Lượt tạo máy:** `{u.get('vm_tickets', 0)}` lượt (Ngẫu nhiên **1h – 12h**)\n🎁 **Lượt Quay Buff:** `{u.get('buff_tickets', 0)}` lượt\n🔑 **GetKey hôm nay:** `{u.get('gk_count', 0)}/6` lượt\n\n⚡ *Bấm **Get Máy** bên dưới, khung này sẽ tự chuyển sang màn hình đang tải Cloud Phone!*",
+            color=0x38BDF8
+        )
+        eb.set_footer(text="🤖 Cloud Phone AI • /getkey nhận lượt • /may quản lý máy • /ai kiểm tra")
+        await i.response.send_message(embed=eb, view=PublicPanelView(), ephemeral=True)
+    except Exception as e:
+        import traceback
+        await i.response.send_message(f"⚠️ Chi tiết lỗi `/menu`: ```{traceback.format_exc()[-800:]}```", ephemeral=True)
 
 @bot.tree.command(name="security", description="[Admin] Quét lỗ hổng bảo mật & chống gian lận toàn hệ thống")
 async def cmd_security_audit(i: discord.Interaction):
