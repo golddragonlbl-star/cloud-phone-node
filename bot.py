@@ -380,7 +380,47 @@ def build_buff_embed(user: discord.Member, u: dict) -> discord.Embed:
     eb.add_field(name="Buff GetKey (Cộng dồn)", value=f"{u['buff_credits']} lượt", inline=True)
     eb.add_field(name="Tự Động Gia Hạn", value=f"{'BẬT' if u.get('auto_renew') else 'TẮT'}", inline=True)
     return eb
+
+class AutoClickConfirmView(discord.ui.View):
+    def __init__(self, vm: dict):
+        super().__init__(timeout=60)
+        self.vm = vm
+
+    @discord.ui.button(label="Xác Nhận BẬT Auto-Click", style=discord.ButtonStyle.success)
+    async def confirm_on(self, i: discord.Interaction, b: discord.ui.Button):
+        await i.response.defer(ephemeral=True)
+        node = next((n for n in NODES if n["id"] == self.vm.get("node_id")), NODES[0])
+        try:
+            async with bot.http_session.post(f"{node['url']}/autoclick", params={"rd_name": self.vm["rd_name"], "enable": "true"}, headers={"x-secret": NODE_SECRET}) as resp:
+                ok = resp.status == 200
+        except Exception:
+            ok = False
+        if ok:
+            await i.edit_original_response(embed=discord.Embed(title="✅ ĐÃ BẬT AUTO-CLICK CHỐNG KICK AFK", description=f"Máy **{self.vm['id']}** sẽ tự động chạm màn hình ngẫu nhiên mỗi ~9 giây để treo game Roblox 24/7 không bị kick AFK!", color=0x10B981), view=None)
+        else:
+            await i.edit_original_response(embed=discord.Embed(title="⚠️ KHÔNG KẾT NỐI ĐƯỢC MÁY ẢO", description="Máy ảo chưa khởi động xong hoặc đã hết hạn.", color=0xEF4444), view=None)
+
+    @discord.ui.button(label="Tắt Auto-Click", style=discord.ButtonStyle.danger)
+    async def confirm_off(self, i: discord.Interaction, b: discord.ui.Button):
+        await i.response.defer(ephemeral=True)
+        node = next((n for n in NODES if n["id"] == self.vm.get("node_id")), NODES[0])
+        try:
+            await bot.http_session.post(f"{node['url']}/autoclick", params={"rd_name": self.vm["rd_name"], "enable": "false"}, headers={"x-secret": NODE_SECRET})
+        except Exception:
+            pass
+        await i.edit_original_response(embed=discord.Embed(title="🛑 ĐÃ TẮT AUTO-CLICK", description=f"Đã dừng tự động chạm màn hình trên máy **{self.vm['id']}**.", color=0x64748B), view=None)
+
 class PublicPanelView(discord.ui.View):
+    @discord.ui.button(label='Auto-Click AFK', style=discord.ButtonStyle.primary, custom_id='panel_autoclick', row=2)
+    async def btn_autoclick(self, i: discord.Interaction, b: discord.ui.Button):
+        u = get_user(get_db(), i.user.id, i.user.display_name)
+        vms = [v for v in u.get('active_vms', []) if v.get('exp_ts', 0) > time.time()]
+        if not vms:
+            return await i.response.send_message('📭 Bạn chưa có máy Cloud Phone nào đang chạy. Hãy bấm **Get Máy** trước nhé!', ephemeral=True)
+        vm = vms[-1]
+        eb = discord.Embed(title='🖱️ XÁC NHẬN CHẾ ĐỘ AUTO-CLICK TREO GAME', description=f'Máy mục tiêu: **{vm["id"]}** ({vm.get("tier","").upper()})\n• Tự động chạm ngẫu nhiên mỗi ~9s chống kick AFK 20 phút Roblox.\n• Hoạt động xuyên suốt ngay cả khi bạn tắt thiết bị.\n\nBấm nút bên dưới để xác nhận:', color=0x38BDF8)
+        await i.response.send_message(embed=eb, view=AutoClickConfirmView(vm), ephemeral=True)
+
     @discord.ui.button(label='AI Phục Hồi Nhanh', style=discord.ButtonStyle.primary, custom_id='panel_ai_recover', row=2)
     async def btn_ai_recover(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer(ephemeral=True)

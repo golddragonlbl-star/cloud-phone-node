@@ -74,6 +74,33 @@ def auto_guardian_loop():
 
 threading.Thread(target=auto_guardian_loop, daemon=True).start()
 
+
+AUTOCLICK_VMS = set()
+
+def autoclick_loop():
+    while True:
+        time.sleep(9)
+        vms = set(running_vms())
+        for vm in list(AUTOCLICK_VMS):
+            if vm not in vms:
+                AUTOCLICK_VMS.discard(vm)
+                continue
+            x = (180 if AFK_STATE.get(vm) else 270) + random.randint(-15, 15)
+            y = (320 if AFK_STATE.get(vm) else 480) + random.randint(-15, 15)
+            subprocess.run(["docker", "exec", vm, "adb", "shell", "input", "tap", str(x), str(y)], stderr=subprocess.DEVNULL)
+
+threading.Thread(target=autoclick_loop, daemon=True).start()
+
+@app.post("/autoclick")
+def toggle_autoclick(rd_name: str, enable: bool = True, x_secret: str = Header(None)):
+    if x_secret != SECRET:
+        raise HTTPException(403, "Invalid secret")
+    if enable:
+        AUTOCLICK_VMS.add(rd_name)
+    else:
+        AUTOCLICK_VMS.discard(rd_name)
+    return {"rd_name": rd_name, "autoclick": enable}
+
 @app.get("/health")
 def health(x_secret: str = Header(None)):
     if x_secret != SECRET:
