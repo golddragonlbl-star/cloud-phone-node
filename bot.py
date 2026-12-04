@@ -744,6 +744,21 @@ async def xoalenh(ctx):
     await bot.tree.sync()
     await m.edit(content="✅ Đã xóa sạch toàn bộ lệnh thừa/trùng và đồng bộ lại 4 lệnh chuẩn (`/menu`, `/get`, `/getkey`, `/boss`)! Hãy bấm **Ctrl + R** để tải lại Discord.")
 
+
+@bot.event
+async def on_message(message):
+    if message.author.bot:
+        return
+    if message.author.id in ADMIN_IDS and "xoalenh" in message.content.lower():
+        m = await message.channel.send("⏳ Đang quét sạch toàn bộ lệnh thừa/trùng và đồng bộ lại 4 lệnh chuẩn...")
+        if message.guild:
+            bot.tree.clear_commands(guild=message.guild)
+            await bot.tree.sync(guild=message.guild)
+        await bot.tree.sync()
+        await m.edit(content="✅ Đã xóa sạch lệnh cũ và đồng bộ xong 4 lệnh chuẩn (`/menu`, `/get`, `/getkey`, `/boss`)! Bấm **Ctrl + R** để tải lại Discord.")
+    if hasattr(bot, "process_commands"):
+        await bot.process_commands(message)
+
 async def start_all():
     app = web.Application()
     app.router.add_get("/", web_home)
