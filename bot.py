@@ -650,7 +650,7 @@ async def send_top_panel(i: discord.Interaction):
     desc = "\n".join(lines) if lines else "Chưa có dữ liệu xếp hạng. Hãy là người đầu tiên dùng /get!"
     await i.followup.send(embed=discord.Embed(title="BẢNG XẾP HẠNG CAO THỦ CLOUD PHONE", description=desc, color=0xF59E0B), ephemeral=True)
 
-@bot.tree.command(name="menu", description="Mở bảng điều khiển trung tâm Cloud Phone AI")
+
 async def cmd_menu(i: discord.Interaction):
     eb = discord.Embed(
         title="📱 BẢNG ĐIỀU KHIỂN TRUNG TÂM CLOUD PHONE AI",
@@ -872,6 +872,26 @@ def ai_link4m_banner(d: dict) -> str:
     if tot_run < tot_max * 0.5:
         return "⚡ **[AI GIỜ VÀNG ĐANG MỞ]** Server đang rất thoáng (`" + f"{tot_run}/{tot_max}" + "` máy) — Vượt Link4m ngay lúc này được **AI ưu tiên tăng tỷ lệ nổ 6h–12h**!"
     return "🔥 **[AI CAO ĐIỂM]** Vượt Link4m để tích lũy lượt nhận máy & Quay Mã Buff VIP ngay!"
+
+@bot.tree.command(name="menu", description="Mở Bảng Điều Khiển AI Cloud Phone Roblox")
+async def cmd_menu_main(i: discord.Interaction):
+    await i.response.defer(ephemeral=True)
+    d = get_db()
+    u = get_user(d, i.user.id, i.user.display_name)
+    tot_run = sum(v.get("running", 0) for v in AI_NODE_STATUS.values() if v.get("ok"))
+    tot_max = sum(v.get("max", 12) for v in AI_NODE_STATUS.values() if v.get("ok")) or 12
+    eb = discord.Embed(
+        title="✨ TRUNG TÂM ĐIỀU KHIỂN CLOUD PHONE AI • ROBLOX EDITION",
+        description=f"Xin chào **{i.user.display_name}**! Hệ thống **AI Autopilot** đang vận hành tự động 24/7:\n\n"
+            f"🌐 **Trạng thái cụm máy chủ:** `{tot_run} / {tot_max}` máy đang treo\n"
+            f"🎟️ **Lượt tạo máy của bạn:** `{u.get('vm_tickets', 0)}` lượt (Thời lượng ngẫu nhiên **1h – 12h**)\n"
+            f"🎁 **Lượt Quay Mã Buff:** `{u.get('buff_tickets', 0)}` lượt\n"
+            f"🔑 **GetKey Link4m hôm nay:** `{u.get('gk_count', 0)}/6` lượt\n\n"
+            f"⚡ *Bấm **Get Máy** bên dưới, khung này sẽ tự động biến thành màn hình khởi tạo Cloud Phone kèm sẵn Auto-Click AFK!*",
+        color=0x38BDF8
+    )
+    eb.set_footer(text="🤖 Cloud Phone AI • Dùng /getkey để nhận thêm lượt • /may để quản lý máy")
+    await i.followup.send(embed=eb, view=PublicPanelView(), ephemeral=True)
 
 async def start_all():
     if not ai_autonomous_supervisor.is_running():
