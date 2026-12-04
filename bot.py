@@ -197,9 +197,9 @@ class Bot(commands.Bot):
     async def setup_hook(self):
         self.http_session = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15))
         get_db()
-        self.add_view(OtpView())
-        self.add_view(PublicPanelView())
-        self.add_view(OutOfTurnsView())
+        pass
+        pass
+        pass
 
         self.auto_renew_loop.start()
         try:
