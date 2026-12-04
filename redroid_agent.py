@@ -3,7 +3,7 @@ import subprocess, psutil, random, string, time, re, os, threading
 
 app = FastAPI()
 SECRET = "CloudPhone2026"
-MAX_VMS = 14
+MAX_VMS = 16
 CHROME_APK = "/tmp/chrome.apk"
 AFK_STATE = {}
 
@@ -36,7 +36,7 @@ def setup_vm_background(rd_name: str):
         ["settings", "put", "global", "window_animation_scale", "0"],
         ["settings", "put", "global", "transition_animation_scale", "0"],
         ["settings", "put", "global", "animator_duration_scale", "0"],
-        ["cmd", "netpolicy", "set", "restrict-background", "true"], ["wm", "size", "480x854"], ["wm", "density", "140"]
+        ["cmd", "netpolicy", "set", "restrict-background", "true"], ["wm", "size", "360x640"], ["wm", "density", "120"]
     ]
     for c in cmds:
         subprocess.run(["docker", "exec", rd_name, "adb", "shell", *c], stderr=subprocess.DEVNULL)
@@ -61,8 +61,8 @@ def auto_guardian_loop():
                     subprocess.run(["docker", "exec", vm, "adb", "shell", "wm", "density", "80"], stderr=subprocess.DEVNULL)
                     AFK_STATE[vm] = True
                 elif viewing and prev_afk:
-                    subprocess.run(["docker", "exec", vm, "adb", "shell", "wm", "size", "480x854"], stderr=subprocess.DEVNULL)
-                    subprocess.run(["docker", "exec", vm, "adb", "shell", "wm", "density", "140"], stderr=subprocess.DEVNULL)
+                    subprocess.run(["docker", "exec", vm, "adb", "shell", "wm", "size", "360x640"], stderr=subprocess.DEVNULL)
+                    subprocess.run(["docker", "exec", vm, "adb", "shell", "wm", "density", "120"], stderr=subprocess.DEVNULL)
                     AFK_STATE[vm] = False
             mem = psutil.virtual_memory()
             if mem.percent > 85 and vms:
@@ -113,11 +113,11 @@ def provision(user_id: str, tier: str = "standard", x_secret: str = Header(None)
         raise HTTPException(403, "Invalid secret")
     if len(running_vms()) >= MAX_VMS:
         raise HTTPException(503, "Node full")
-    ram_map = {"standard": "800m", "pro": "800m", "vip": "1400m"}
+    ram_map = {"standard": "800m", "pro": "800m", "vip": "1200m"}
     cpu_map = {"standard": "0.2", "pro": "0.25", "vip": "0.3"}
     cid = gen_id()
     rd_name = f"rd_{cid}"
-    port = random.randint(14080, 16999)
+    port = random.randint(12080, 16999)
     kvm_args = ["--device", "/dev/kvm"] if os.path.exists("/dev/kvm") else []
     r1 = subprocess.run([
         "docker", "run", "-d", "--privileged", "--restart", "unless-stopped",

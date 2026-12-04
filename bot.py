@@ -126,7 +126,7 @@ def is_admin(i: discord.Interaction) -> bool:
 async def pick_best_node():
     best_node, max_free_ram = None, -1.0
     async with aiohttp.ClientSession() as session:
-        for node in NODES:
+        for node in get_all_nodes(get_db()):
             try:
                 async with session.get(f"{node['url'].rstrip('/')}/health", headers={"x-secret": node["secret"]}, timeout=5) as r:
                     if r.status == 200:
@@ -734,6 +734,33 @@ async def cmd_history(i: discord.Interaction):
     hist = u.get("history", [])[-8:]
     txt = "\n".join([f"• {h}" for h in hist]) if hist else "• Chưa có lịch sử hoạt động nào."
     eb = discord.Embed(title="📜 LỊCH SỬ TÀI KHOẢN & THIẾT BỊ", description=f"• Lượt tạo máy còn: **{u.get('vm_tickets',0)}** | Lượt Buff: **{u.get('buff_tickets',0)}**\n• GetKey hôm nay: **{u.get('gk_count',0)}/6**\n\n**Hoạt động gần nhất:**\n{txt}", color=0xA855F7)
+    await i.response.send_message(embed=eb, ephemeral=True)
+
+
+def get_all_nodes(d: dict) -> list:
+    extra = d.get("custom_nodes", [])
+    seen = {n["url"] for n in NODES}
+    return NODES + [n for n in extra if n.get("url") not in seen]
+
+@bot.tree.command(name="addnode", description="[Admin] Gắn thêm Server Node mới để tăng sức chứa lên 100+ máy")
+async def cmd_addnode(i: discord.Interaction, name: str, url: str):
+    if i.user.id not in ADMIN_IDS:
+        return await i.response.send_message("⛔ Chỉ Admin mới dùng được lệnh này.", ephemeral=True)
+    clean_url = url.strip().rstrip("/")
+    async with LOCK:
+        d = get_db()
+        cn = [x for x in d.get("custom_nodes", []) if x.get("name") != name and x.get("url") != clean_url]
+        cn.append({"name": name, "url": clean_url, "secret": NODE_SECRET})
+        d["custom_nodes"] = cn
+        save_db(d)
+    total = len(get_all_nodes(d)) * 16
+    await i.response.send_message(f"✅ Đã gắn **{name}** (`{clean_url}`)! Tổng sức chứa cụm hiện đạt **{total} máy Cloud Phone**.", ephemeral=True)
+
+@bot.tree.command(name="nodes", description="Xem danh sách toàn bộ Server Node & tổng sức chứa máy")
+async def cmd_nodes(i: discord.Interaction):
+    nodes = get_all_nodes(get_db())
+    lines = [f"• **{n['name']}** — Tối đa `16` máy" for n in nodes]
+    eb = discord.Embed(title=f"🌐 CỤM MÁY CHỦ CLOUD PHONE ({len(nodes)*16} MÁY)", description="\n".join(lines), color=0x10B981)
     await i.response.send_message(embed=eb, ephemeral=True)
 
 async def start_all():
