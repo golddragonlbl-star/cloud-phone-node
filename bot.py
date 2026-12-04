@@ -418,18 +418,34 @@ class PublicPanelView(discord.ui.View):
 
     @discord.ui.button(label="🚀 Get Máy (1h–12h)", style=discord.ButtonStyle.success, custom_id="menu_get_vm", row=0)
     async def btn_get(self, i: discord.Interaction, button: discord.ui.Button):
-        loading_eb = discord.Embed(
-            title="⚙️ AI ĐANG KHỞI TẠO CLOUD PHONE CHO BẠN...",
-            description="```ansi\n\x1b[1;32m[██████████░░░░░░░░░░] 50% — Đang kết nối Node & cấp phát RAM...\x1b[0m\n```\n• Tự động chọn Node khỏe nhất trong cụm 2 Node (An toàn & Tuân thủ)\n• Cài sẵn **Google Chrome** & kích hoạt chế độ tiết kiệm dữ liệu AFK\n• *Vui lòng giữ nguyên cửa sổ này trong 3–5 giây...*",
-            color=0x38BDF8
+        eb1 = discord.Embed(
+            title="⚡ [BƯỚC 1/3] ĐANG QUÉT CỤM NODE & TÀI NGUYÊN...",
+            description="🟩🟩🟩⬜⬜⬜⬜⬜⬜⬜ **25%**\n\n📡 Đang đo ping tới **Node-01** & kiểm tra RAM khả dụng...\n🛡️ Xác thực khóa an toàn chống trùng phiên...",
+            color=0x00E5FF
         )
-        loading_eb.set_footer(text="✨ Cloud Phone AI Orchestrator • Đang chuẩn bị thiết bị riêng tư...")
-        await i.response.edit_message(embed=loading_eb, view=None)
+        await i.response.edit_message(embed=eb1, view=None)
+        await asyncio.sleep(0.9)
+        eb2 = discord.Embed(
+            title="🛠️ [BƯỚC 2/3] ĐANG KHỞI TẠO ANDROID 13 & ROBLOX ENGINE...",
+            description="🟩🟩🟩🟩🟩🟩🟩⬜⬜⬜ **70%**\n\n📱 Đang tạo container **Redroid 13 Ultra-Lite** riêng tư...\n🎮 Nạp sẵn trình duyệt & bộ điều khiển **Auto-Click AFK**...",
+            color=0xFACC15
+        )
+        await i.edit_original_response(embed=eb2)
         try:
             await handle_get_machine(i)
+            done_eb = discord.Embed(
+                title="✅ KHỞI TẠO CLOUD PHONE HOÀN TẤT (100%)",
+                description="🟩🟩🟩🟩🟩🟩🟩🟩🟩🟩 **100%**\n\n🎉 Thiết bị của bạn đã sẵn sàng ở thẻ thông tin ngay bên dưới!\n💡 Dùng lệnh **`/may`** bất cứ lúc nào để quản lý hoặc bật Auto-Renew.",
+                color=0x22C55E
+            )
+            await i.edit_original_response(embed=done_eb, view=None)
         except Exception as ex:
             import traceback
-            err_eb = discord.Embed(title="⚠️ KHÔNG THỂ KHỞI TẠO MÁY", description=f"```{traceback.format_exc()[-700:]}```", color=0xEF4444)
+            err_eb = discord.Embed(
+                title="⚠️ KHÔNG THỂ TẠO MÁY CLOUD PHONE",
+                description=f"**Chi tiết hệ thống:**\n```py\n{traceback.format_exc()[-650:]}\n```",
+                color=0xEF4444
+            )
             await i.edit_original_response(embed=err_eb, view=None)
 
     @discord.ui.button(label="🎁 Quay Mã Buff", style=discord.ButtonStyle.primary, custom_id="menu_roll_buff", row=0)
