@@ -970,9 +970,9 @@ async def handle_get_machine(i: discord.Interaction):
         import secrets
         tmp_mail = vm_obj.get('id','cp').lower().replace('-','') + '@1nstantmail.org'
         tmp_pass = 'CP@' + secrets.token_hex(4)
-        eb = discord.Embed(title='KHOI TAO CLOUD PHONE THANH CONG', description=f'Me may: `{vm_obj.get("id")}` | Thoi han: **{mins} phut**\nEmail: `{tmp_mail}`\nMat khau: `{tmp_pass}`', color=0x10B981)
+        eb = discord.Embed(title='KHỞI TẠO CLOUD PHONE THÀNH CÔNG', description=f'Mã máy: `{vm_obj.get("id")}` | Thời hạn: **{mins} phút**\nEmail: `{tmp_mail}`\nMật khẩu: `{tmp_pass}`', color=0x10B981)
         v_btn = discord.ui.View()
-        v_btn.add_item(discord.ui.Button(label='Mo Web App Cloudphone PRO', url=os.getenv('RENDER_EXTERNAL_URL','https://cloud-phone-node.onrender.com').rstrip('/')+'/app', style=discord.ButtonStyle.link))
+        v_btn.add_item(discord.ui.Button(label='Mở Web App Cloudphone PRO', url=os.getenv('RENDER_EXTERNAL_URL','https://cloud-phone-node.onrender.com').rstrip('/')+'/app', style=discord.ButtonStyle.link))
         u['vm_tickets'] = max(0, u.get('vm_tickets', 0) - 1)
         eb.add_field(name='Lượt tạo máy còn lại', value=str(u['vm_tickets']), inline=True)
         LIVE_ACCOUNTS[tmp_mail.lower()] = {'pass': tmp_pass, 'exp_ts': vm_obj.get('exp_ts', time.time()+7200), 'vm': vm_obj}
