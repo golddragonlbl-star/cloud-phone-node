@@ -10,7 +10,7 @@ PUBLIC_URL = "https://cloud-phone-node.onrender.com"
 WEB_PORT = int(os.environ.get("PORT", 10000))
 
 ALLOWED_GUILD_ID = 1522151735492083752
-ADMIN_IDS = [1522151735492083752, {"id": "node-02", "name": "Node-02 (SG-2)", "url": "https://trycloudflare.com"}]
+ADMIN_IDS = [1522151735492083752, {"id": "node-02", "name": "Node-02 (SG-2)", "url": "https://park-coral-noon-brad.trycloudflare.com"}]
 
 SHORTLINK_API_URL = "https://link4m.co"
 SHORTLINK_API_TOKEN = "6b0edf61cc09e6bf330283e3"
