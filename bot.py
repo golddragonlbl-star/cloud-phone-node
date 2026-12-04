@@ -972,6 +972,9 @@ async def handle_get_machine(i: discord.Interaction):
         eb = discord.Embed(title='KHOI TAO CLOUD PHONE THANH CONG', description=f'Me may: `{vm_obj.get("id")}` | Thoi han: **{mins} phut**\nEmail: `{tmp_mail}`\nMat khau: `{tmp_pass}`', color=0x10B981)
         v_btn = discord.ui.View()
         v_btn.add_item(discord.ui.Button(label='Mo Web App Cloudphone PRO', url=os.getenv('RENDER_EXTERNAL_URL','https://cloud-phone-node.onrender.com').rstrip('/')+'/app', style=discord.ButtonStyle.link))
+        vm_obj['email'] = tmp_mail
+        vm_obj['pass'] = tmp_pass
+        save_db(d)
         await i.edit_original_response(embed=eb, view=v_btn)
     finally:
         ACTIVE_USER_LOCKS.discard(uid)
@@ -1282,6 +1285,21 @@ async def web_api_user(request):
     vms = [v for ux in all_u for v in ux.get("active_vms",[]) if v.get("exp_ts",0) > time.time()]
     return web.json_response({"uid":uid,"vm_tickets":u.get("vm_tickets",0),"buff_tickets":u.get("buff_tickets",0),"total_mins":u.get("total_mins",0),"is_admin":(uid.isdigit() and int(uid) in ADMIN_IDS),"vms":vms}, headers={"Access-Control-Allow-Origin":"*"})
 
+async def web_api_login(request):
+    try: body = await request.json()
+    except: body = {}
+    em = str(body.get("email","")).strip().lower()
+    pw = str(body.get("pass","")).strip()
+    d = get_db()
+    now = time.time()
+    mat = []
+    for ux in d.get("users",{}).values():
+        for v in ux.get("active_vms",[]):
+            if v.get("exp_ts",0) > now and v.get("email","").lower() == em and v.get("pass","") == pw:
+                mat.append(v)
+    if not mat: return web.json_response({"ok":False,"msg":"Sai email/mat khau hoac da het han!"},status=401)
+    return web.json_response({"ok":True,"email":em,"vms":mat})
+
 async def start_all():
     if not ai_autonomous_supervisor.is_running():
         ai_autonomous_supervisor.start()
@@ -1289,6 +1307,7 @@ async def start_all():
     app.router.add_get("/robots.txt", web_robots)
     app.router.add_post("/api/batch-afk", web_api_batch_afk)
     app.router.add_get("/api/user", web_api_user)
+    Xapp.router.add_post("/api/login", web_api_login)
     app.router.add_get("/app", web_cloud_app)
     app.router.add_get("/", handle_getkey_home)
     app.router.add_get("/start-getkey", handle_start_getkey)
