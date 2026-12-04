@@ -1,3 +1,4 @@
+NODE_SECRET = "CloudPhone2026"
 import discord
 from discord import app_commands
 from discord.ext import commands, tasks
