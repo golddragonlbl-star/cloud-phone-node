@@ -95,10 +95,17 @@ def is_event_active(d: dict) -> tuple[bool, int]:
     return (end_ts > int(time.time()), end_ts)
 
 def roll_vm_minutes(d: dict) -> tuple[int, str]:
-    ev_on, _ = is_event_active(d)
-    pool = [(60, "Thường (1h)", 25), (120, "Khá (2h)", 25), (180, "Hiếm (3h)", 20), (360, "Sử Thi (6h)", 18), (720, "Huyền Thoại (12h)", 12)] if ev_on else [(60, "Thường (1h)", 55), (120, "Khá (2h)", 25), (180, "Hiếm (3h)", 12), (360, "Sử Thi (6h)", 6), (720, "Huyền Thoại (12h)", 2)]
-    mins, tag, _ = random.choices(pool, weights=[x[2] for x in pool], k=1)[0]
-    return mins, tag
+    ev, _ = is_event_active(d)
+    pool = [(60, 100, "Khởi Động"), (120, 180, "Tiêu Chuẩn"), (180, 240, "Ưu Đãi"), (240, 200, "Siêu Ưu Đãi"), (360, 140, "VIP Nửa Ngày"), (480, 70, "Thần Thoại"), (600, 40, "Vô Cực"), (720, 30, "Độc Tôn")] if not ev else [(120, 100, "Tiêu Chuẩn"), (180, 200, "Ưu Đãi"), (240, 250, "Siêu Ưu Đãi"), (360, 200, "VIP Nửa Ngày"), (480, 110, "Thần Thoại"), (600, 80, "Vô Cực"), (720, 60, "Độc Tôn")]
+    tot = sum(w for _, w, _ in pool)
+    x = random.randint(1, tot)
+    acc = 0
+    for m, w, tag in pool:
+        acc += w
+        if x <= acc:
+            return m, tag
+    return 180, "Ưu Đãi"
+
 
 def roll_buff_minutes(d: dict) -> tuple[int, str]:
     pool = [(30, "+30p", 40), (60, "+1h", 30), (120, "+2h", 18), (240, "+4h", 9), (360, "+6h", 3)]
