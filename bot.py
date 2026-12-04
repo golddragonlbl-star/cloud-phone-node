@@ -1211,6 +1211,27 @@ async def cmd_history_v2(i: discord.Interaction):
     eb = discord.Embed(title="📜 LỊCH SỬ THIẾT BỊ GẦN ĐÂY", description="\n".join(lines) if lines else "Bạn chưa tạo thiết bị nào.", color=0x8B5CF6)
     await safe_reply(i, embed=eb, ephemeral=True)
 
+
+@bot.tree.command(name="rates", description="Xem bảng tỷ lệ thời gian trúng Get Máy và Quay Mã Buff")
+async def cmd_rates_info(i: discord.Interaction):
+    eb = discord.Embed(
+        title="📊 BẢNG TỶ LỆ THỜI GIAN CLOUD PHONE & MÃ BUFF",
+        description="▸ Toàn bộ vòng quay đều đảm bảo **tối thiểu 1 giờ** trở lên:",
+        color=0x38BDF8
+    )
+    eb.add_field(
+        name="🚀 Tỷ Lệ Get Máy (1h – 12h)",
+        value="• **1 giờ:** `55%` *(Phổ biến)*\n• **2 giờ:** `25%`\n• **3 giờ:** `10%`\n• **4 giờ:** `5%`\n• **6 giờ:** `3%`\n• **12 giờ:** `2%` *(Siêu hiếm)*",
+        inline=True
+    )
+    eb.add_field(
+        name="🎁 Tỷ Lệ Quay Mã Buff (+1h – +6h)",
+        value="• **+1 giờ:** `20%`\n• **+2 giờ:** `20%`\n• **+3 giờ:** `20%`\n• **+4 giờ:** `20%`\n• **+6 giờ:** `20%`\n*(Chia đều 100% mọi mốc)*",
+        inline=True
+    )
+    eb.set_footer(text="💡 Vượt /getkey mỗi ngày để tích lũy lượt Get Máy & Quay Buff không giới hạn!")
+    await safe_reply(i, embed=eb, ephemeral=True)
+
 async def start_all():
     if not ai_autonomous_supervisor.is_running():
         ai_autonomous_supervisor.start()
