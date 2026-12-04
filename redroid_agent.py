@@ -25,11 +25,35 @@ def setup_vm_background(rd_name: str):
         chk = subprocess.run(["docker", "exec", rd_name, "adb", "shell", "getprop", "sys.boot_completed"], capture_output=True, text=True)
         if chk.stdout.strip() == "1":
             break
-    subprocess.run(["docker", "exec", rd_name, "adb", "shell", "svc", "power", "stayon", "true"], stderr=subprocess.DEVNULL)
-    subprocess.run(["docker", "exec", rd_name, "adb", "shell", "settings", "put", "system", "screen_off_timeout", "2147483647"], stderr=subprocess.DEVNULL)
+    cmds = [
+        ["svc", "power", "stayon", "true"],
+        ["settings", "put", "system", "screen_off_timeout", "2147483647"],
+        ["settings", "put", "global", "window_animation_scale", "0"],
+        ["settings", "put", "global", "transition_animation_scale", "0"],
+        ["settings", "put", "global", "animator_duration_scale", "0"],
+        ["cmd", "netpolicy", "set", "restrict-background", "true"]
+    ]
+    for c in cmds:
+        subprocess.run(["docker", "exec", rd_name, "adb", "shell", *c], stderr=subprocess.DEVNULL)
     if os.path.exists(CHROME_APK) and os.path.getsize(CHROME_APK) > 5000000:
         subprocess.run(["docker", "cp", CHROME_APK, f"{rd_name}:/tmp/chrome.apk"], stderr=subprocess.DEVNULL)
         subprocess.run(["docker", "exec", rd_name, "adb", "install", "-r", "/tmp/chrome.apk"], stderr=subprocess.DEVNULL)
+
+def auto_guardian_loop():
+    while True:
+        time.sleep(30)
+        try:
+            mem = psutil.virtual_memory()
+            vms = running_vms()
+            if mem.percent > 82 and vms:
+                subprocess.run(["sh", "-c", "sync; echo 3 > /proc/sys/vm/drop_caches"], stderr=subprocess.DEVNULL)
+                for vm in vms:
+                    subprocess.run(["docker", "exec", vm, "adb", "shell", "am", "kill-all"], stderr=subprocess.DEVNULL)
+                    subprocess.run(["docker", "exec", vm, "adb", "shell", "pm", "trim-caches", "256M"], stderr=subprocess.DEVNULL)
+        except Exception:
+            pass
+
+threading.Thread(target=auto_guardian_loop, daemon=True).start()
 
 @app.get("/health")
 def health(x_secret: str = Header(None)):
@@ -43,16 +67,16 @@ def provision(user_id: str, tier: str = "standard", x_secret: str = Header(None)
         raise HTTPException(403, "Invalid secret")
     if len(running_vms()) >= MAX_VMS:
         raise HTTPException(503, "Node full")
-    ram_map = {"standard": "1536m", "pro": "2g", "vip": "2560m"}
-    cpu_map = {"standard": "0.5", "pro": "0.75", "vip": "1.0"}
+    ram_map = {"standard": "1800m", "pro": "2300m", "vip": "2800m"}
+    cpu_map = {"standard": "0.6", "pro": "0.8", "vip": "1.0"}
     cid = gen_id()
     rd_name = f"rd_{cid}"
     port = random.randint(16080, 16999)
     kvm_args = ["--device", "/dev/kvm"] if os.path.exists("/dev/kvm") else []
     r1 = subprocess.run([
         "docker", "run", "-d", "--privileged", "--restart", "unless-stopped",
-        *kvm_args, "--name", rd_name,
-        "--memory", ram_map.get(tier, "1536m"), "--cpus", cpu_map.get(tier, "0.5"),
+        "--shm-size=1g", *kvm_args, "--name", rd_name,
+        "--memory", ram_map.get(tier, "1800m"), "--cpus", cpu_map.get(tier, "0.6"),
         "-p", f"{port}:6080",
         "-e", "EMULATOR_DEVICE=Nexus 5", "-e", "WEB_VNC=true",
         "budtmo/docker-android:emulator_9.0"
