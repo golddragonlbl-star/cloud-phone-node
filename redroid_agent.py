@@ -3,8 +3,9 @@ import subprocess, psutil, random, string, time, re, os, threading
 
 app = FastAPI()
 SECRET = "CloudPhone2026"
-MAX_VMS = 6
+MAX_VMS = 8
 CHROME_APK = "/tmp/chrome.apk"
+AFK_STATE = {}
 
 def gen_id(n=6):
     return "".join(random.choices(string.ascii_lowercase + string.digits, k=n))
@@ -12,6 +13,10 @@ def gen_id(n=6):
 def running_vms():
     r = subprocess.run(["docker", "ps", "--filter", "name=rd_", "--format", "{{.Names}}"], capture_output=True, text=True)
     return [x.strip() for x in r.stdout.splitlines() if x.strip()]
+
+def has_active_viewer(rd_name: str) -> bool:
+    r = subprocess.run(["docker", "exec", rd_name, "sh", "-c", "netstat -tn 2>/dev/null | grep :6080 | grep -q ESTABLISHED"], stderr=subprocess.DEVNULL)
+    return r.returncode == 0
 
 def setup_vm_background(rd_name: str):
     if not os.path.exists(CHROME_APK):
@@ -41,15 +46,29 @@ def setup_vm_background(rd_name: str):
 
 def auto_guardian_loop():
     while True:
-        time.sleep(30)
+        time.sleep(15)
         try:
-            mem = psutil.virtual_memory()
             vms = running_vms()
-            if mem.percent > 82 and vms:
+            active_set = set(vms)
+            for k in list(AFK_STATE.keys()):
+                if k not in active_set:
+                    AFK_STATE.pop(k, None)
+            for vm in vms:
+                viewing = has_active_viewer(vm)
+                prev_afk = AFK_STATE.get(vm, False)
+                if not viewing and not prev_afk:
+                    subprocess.run(["docker", "exec", vm, "adb", "shell", "wm", "size", "360x640"], stderr=subprocess.DEVNULL)
+                    subprocess.run(["docker", "exec", vm, "adb", "shell", "wm", "density", "120"], stderr=subprocess.DEVNULL)
+                    AFK_STATE[vm] = True
+                elif viewing and prev_afk:
+                    subprocess.run(["docker", "exec", vm, "adb", "shell", "wm", "size", "reset"], stderr=subprocess.DEVNULL)
+                    subprocess.run(["docker", "exec", vm, "adb", "shell", "wm", "density", "reset"], stderr=subprocess.DEVNULL)
+                    AFK_STATE[vm] = False
+            mem = psutil.virtual_memory()
+            if mem.percent > 85 and vms:
                 subprocess.run(["sh", "-c", "sync; echo 3 > /proc/sys/vm/drop_caches"], stderr=subprocess.DEVNULL)
                 for vm in vms:
-                    subprocess.run(["docker", "exec", vm, "adb", "shell", "am", "kill-all"], stderr=subprocess.DEVNULL)
-                    subprocess.run(["docker", "exec", vm, "adb", "shell", "pm", "trim-caches", "256M"], stderr=subprocess.DEVNULL)
+                    subprocess.run(["docker", "exec", vm, "adb", "shell", "pm", "trim-caches", "128M"], stderr=subprocess.DEVNULL)
         except Exception:
             pass
 
@@ -67,8 +86,8 @@ def provision(user_id: str, tier: str = "standard", x_secret: str = Header(None)
         raise HTTPException(403, "Invalid secret")
     if len(running_vms()) >= MAX_VMS:
         raise HTTPException(503, "Node full")
-    ram_map = {"standard": "1400m", "pro": "1800m", "vip": "2200m"}
-    cpu_map = {"standard": "0.4", "pro": "0.6", "vip": "0.8"}
+    ram_map = {"standard": "1200m", "pro": "1500m", "vip": "1800m"}
+    cpu_map = {"standard": "0.3", "pro": "0.4", "vip": "0.5"}
     cid = gen_id()
     rd_name = f"rd_{cid}"
     port = random.randint(16080, 16999)
@@ -76,7 +95,7 @@ def provision(user_id: str, tier: str = "standard", x_secret: str = Header(None)
     r1 = subprocess.run([
         "docker", "run", "-d", "--privileged", "--restart", "unless-stopped",
         "--shm-size=1g", *kvm_args, "--name", rd_name,
-        "--memory", ram_map.get(tier, "1800m"), "--cpus", cpu_map.get(tier, "0.6"),
+        "--memory", ram_map.get(tier, "1200m"), "--cpus", cpu_map.get(tier, "0.3"),
         "-p", f"{port}:6080",
         "-e", "EMULATOR_DEVICE=Nexus 5", "-e", "WEB_VNC=true",
         "budtmo/docker-android:emulator_9.0"
@@ -103,6 +122,7 @@ def provision(user_id: str, tier: str = "standard", x_secret: str = Header(None)
 def destroy(rd_name: str, web_name: str = "", x_secret: str = Header(None)):
     if x_secret != SECRET:
         raise HTTPException(403, "Invalid secret")
+    AFK_STATE.pop(rd_name, None)
     subprocess.run(["docker", "rm", "-f", "-v", rd_name], stderr=subprocess.DEVNULL)
     if web_name.isdigit():
         subprocess.run(["kill", "-9", web_name], stderr=subprocess.DEVNULL)
