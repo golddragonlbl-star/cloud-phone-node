@@ -921,6 +921,8 @@ async def on_all_tree_errors(i: discord.Interaction, error: discord.app_commands
 
 
 
+ACTIVE_USER_LOCKS = set()
+
 async def handle_get_machine(i: discord.Interaction):
     uid = i.user.id
     if uid in ACTIVE_USER_LOCKS:
