@@ -249,7 +249,7 @@ class Bot(commands.Bot):
     async def setup_hook(self):
         self.http_session = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15))
         get_db()
-        self.add_view(OtpView())
+        pass
         self.add_view(PublicPanelView())
         pass
 
