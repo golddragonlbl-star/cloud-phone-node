@@ -937,7 +937,8 @@ async def handle_get_machine(i: discord.Interaction):
         if u.get("vm_tickets", 0) <= 0:
             eb = discord.Embed(title="⚠️ BẠN ĐÃ HẾT LƯỢT TẠO MÁY", description="▸ Dùng lệnh **`/getkey`** để vượt Link4m nhận ngay **+1 Lượt Tạo Máy & +1 Lượt Quay Buff** (tối đa 6 lần/ngày, cộng dồn vĩnh viễn)!", color=0xEF4444)
             return await i.edit_original_response(embed=eb, view=None)
-        if len(u.get("active_vms", [])) >= 2:
+        max_u = 6 if uid in ADMIN_IDS else 2
+        if len(u.get("active_vms", [])) >= max_u:
             eb = discord.Embed(title="🛡️ GIỚI HẠN AN TOÀN (TỐI ĐA 2 MÁY/NGƯỜI)", description="▸ Bạn đang có 2 máy chạy song song. Dùng **`/may`** để kiểm tra hoặc đợi máy cũ hết hạn!", color=0xF59E0B)
             return await i.edit_original_response(embed=eb, view=None)
         healthy_nodes = await ai_probe_nodes()
@@ -1237,18 +1238,38 @@ async def cmd_rates_info(i: discord.Interaction):
 async def web_robots(request):
     return web.Response(text="User-agent: *\nDisallow: /verify\nAllow: /\nAllow: /app\n", content_type="text/plain")
 
-async def web_cloud_app(request):
-    uid = request.query.get("uid", "").strip()
+
+async def web_api_batch_afk(request):
+    data = await request.json()
+    uid = str(data.get("uid", ""))
+    vm_ids = set(data.get("vm_ids", []))
+    enable = bool(data.get("enable", True))
     d = get_db()
-    u = d.get("users", {}).get(uid, {}) if uid else {}
-    vms = [v for v in u.get("active_vms", []) if v.get("exp_ts", 0) > time.time()]
-    cards = ""
-    for idx, v in enumerate(vms, 1):
-        rem = max(0, int((v.get("exp_ts", 0) - time.time()) // 60))
-        cards += f"<div class=\"phone-box\"><div class=\"p-head\"><span><input type=\"checkbox\" class=\"sel-chk\"> <b>Phone {idx}</b></span><span class=\"ip\">{v['id']} • {rem}p</span></div><div class=\"p-screen\"><iframe src=\"{v['url']}\" loading=\"lazy\" allow=\"autoplay; fullscreen\"></iframe></div><div class=\"p-foot\"><a href=\"{v['url']}\" target=\"_blank\">⛶ Toàn màn hình</a><span>● {v.get('node_name','Node-01')}</span></div></div>"
-    if not cards:
-        cards = "<div class=\"empty-farm\"><h3>📱 Chưa có thiết bị nào trong lưới Cloud Phone</h3><p>Vào Discord gõ <b>/menu</b> → bấm <b>Get Máy (1h–12h)</b> để thêm thiết bị vào bảng điều khiển này!</p></div>"
-    html = f"<!DOCTYPE html><html lang=\"vi\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Cloudphone Control Center</title><style>*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#1e293b;font-family:system-ui,-apple-system,sans-serif;display:flex;min-height:100vh}.side{width:210px;background:#fff;border-right:1px solid #e2e8f0;padding:16px 12px;display:flex;flex-direction:column;gap:6px}.brand{font-size:18px;font-weight:800;color:#2563eb;padding:6px 10px 16px;border-bottom:1px solid #f1f5f9;margin-bottom:8px}.nav-item{padding:10px 12px;border-radius:8px;font-size:14px;color:#475569;text-decoration:none;font-weight:500}.nav-item.active{background:#eff6ff;color:#2563eb;font-weight:700}.main{flex:1;display:flex;flex-direction:column}.topbar{background:#fff;border-bottom:1px solid #e2e8f0;padding:12px 20px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}.ctrl-group{display:flex;align-items:center;gap:12px;font-size:13px;color:#475569}.badge-cnt{background:#64748b;color:#fff;padding:5px 12px;border-radius:6px;font-size:12px;font-weight:700}.grid{padding:20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--pw,230px),1fr));gap:16px}.phone-box{background:#0f172a;border-radius:12px;overflow:hidden;box-shadow:0 4px 14px rgba(15,23,42,0.12);border:1px solid #cbd5e1;display:flex;flex-direction:column}.p-head{background:#1e293b;color:#f8fafc;padding:8px 10px;font-size:12px;display:flex;justify-content:space-between;align-items:center}.ip{color:#38bdf8;font-family:monospace;font-size:11px}.p-screen{position:relative;width:100%;aspect-ratio:9/18;background:#020617}.p-screen iframe{width:100%;height:100%;border:0}.p-foot{background:#1e293b;color:#94a3b8;padding:6px 10px;font-size:11px;display:flex;justify-content:space-between}.p-foot a{color:#34d399;text-decoration:none;font-weight:600}.empty-farm{grid-column:1/-1;background:#fff;padding:48px;border-radius:16px;text-align:center;border:1px dashed #cbd5e1}</style></head><body><aside class=\"side\"><div class=\"brand\">📱 Cloudphone</div><a class=\"nav-item active\" href=\"?uid={uid}\">⊞ Quản lý thiết bị</a><a class=\"nav-item\" href=\"?uid={uid}\">👤 Hồ sơ ({u.get('vm_tickets',0)} lượt)</a><a class=\"nav-item\" href=\"?uid={uid}\">🎁 Mã Buff ({u.get('buff_tickets',0)} lượt)</a><a class=\"nav-item\" href=\"?uid={uid}\">🌐 Cụm Node-01 (Online)</a><form style=\"margin-top:auto\"><input name=\"uid\" value=\"{uid}\" placeholder=\"Discord User ID\" style=\"width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;margin-bottom:6px\"><button style=\"width:100%;padding:8px;background:#2563eb;color:#fff;border:0;border-radius:8px;font-weight:700;cursor:pointer\">Kết nối ID</button></form></aside><main class=\"main\"><div class=\"topbar\"><div class=\"ctrl-group\"><span>Màn nhỏ</span><input type=\"range\" min=\"180\" max=\"340\" value=\"230\" oninput=\"document.documentElement.style.setProperty('--pw',this.value+'px')\"><span>Màn chính</span><label><input type=\"checkbox\" checked> Hiện thông tin máy</label></div><div class=\"ctrl-group\"><span style=\"background:#ef4444;color:#fff;padding:5px 10px;border-radius:6px;font-weight:700\">● Ghi hành động AFK</span><span class=\"badge-cnt\">Đang chạy {len(vms)}/2 thiết bị</span></div></div><div class=\"grid\">{cards}</div></main></body></html>"
+    u = d.get("users", {}).get(uid, {})
+    cnt = 0
+    nodes = {n["name"]: n for n in get_all_nodes(d)}
+    async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=8)) as sess:
+        for v in u.get("active_vms", []):
+            if v.get("id") in vm_ids:
+                v["afk"] = enable
+                n = nodes.get(v.get("node_name", "Node-01"))
+                if n:
+                    try:
+                        await sess.post(n["url"] + "/toggle-afk", params={"rd_name": v["rd_name"], "enable": str(enable).lower()}, headers={"x-secret": n.get("secret", NODE_SECRET)})
+                    except Exception:
+                        pass
+                cnt += 1
+    save_db(d)
+    return web.json_response({"ok": True, "updated": cnt, "afk": enable})
+
+async def web_cloud_app(request):
+    uid = request.query.get("uid","").strip()
+    d = get_db()
+    u = d.get("users",{}).get(uid,{}) if uid else {}
+    vms = [v for v in u.get("active_vms",[]) if v.get("exp_ts",0) > time.time()]
+    max_u = 6 if (uid.isdigit() and int(uid) in ADMIN_IDS) else 2
+    cards = "".join([f"<div class=box><div class=top><label><input type=checkbox class=chk value={v['id']} onchange=upd()> <b>Phone {idx}</b></label><span>{v['id']} • {max(0,int((v['exp_ts']-time.time())//60))}p • {'🟢AFK' if v.get('afk') else '⚪OFF'}</span></div><iframe src={v['url']}></iframe><div class=nav><a href={v['url']} target=_blank>⛶ Màn chính</a><span>◀</span><span>●</span><span>■</span></div></div>" for idx, v in enumerate(vms, 1)]) or "<div class=emp>Chưa có máy chạy. Vào Discord gõ /menu -> Get Máy!</div>"
+    html = f"<!DOCTYPE html><html><head><meta charset=utf-8><title>Cloudphone Panel</title><style>*{{box-sizing:border-box}}body{{margin:0;background:#f1f5f9;font-family:sans-serif;display:flex;min-height:100vh}}.side{{width:200px;background:#fff;border-right:1px solid #e2e8f0;padding:14px}}.main{{flex:1}}.bar{{background:#fff;border-bottom:1px solid #e2e8f0;padding:10px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between}}.grid{{padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--w,220px),1fr));gap:12px}}.box{{background:#0f172a;border-radius:10px;overflow:hidden;border:1px solid #cbd5e1}}.top,.nav{{background:#1e293b;color:#fff;padding:6px 8px;font-size:11px;display:flex;justify-content:space-between}}.nav a{{color:#34d399;text-decoration:none;font-weight:700}}iframe{{width:100%;aspect-ratio:9/18;border:0;display:block}}.emp{{grid-column:1/-1;background:#fff;padding:40px;text-align:center;border-radius:12px}}button{{border:0;padding:6px 10px;border-radius:6px;color:#fff;font-weight:700;cursor:pointer}}</style></head><body><div class=side><h3 style=color:#2563eb;margin-top:0>📱 Cloudphone</h3><p>Máy: <b>{len(vms)}/{max_u}</b></p><p>Lượt máy: <b>{u.get('vm_tickets',0)}</b></p><p>Lượt Buff: <b>{u.get('buff_tickets',0)}</b></p><form><input name=uid value='{uid}' placeholder='User ID' style=width:100%;padding:6px;margin-bottom:6px><button style=background:#2563eb;width:100%>Kết nối</button></form></div><div class=main><div class=bar><div>Màn nhỏ <input type=range min=170 max=340 value=220 oninput=document.documentElement.style.setProperty('--w',this.value+'px')> Màn chính <label><input type=checkbox onchange=document.querySelectorAll('.chk').forEach(c=>c.checked=this.checked);upd()> Chọn tất cả</label></div><div><button style=background:#10b981 onclick=afk(true)>▶ Bật AFK</button> <button style=background:#ef4444 onclick=afk(false)>⏹ Tắt AFK</button> <span id=cnt style=background:#64748b;color:#fff;padding:6px 10px;border-radius:6px;font-size:12px>Đang chọn 0 thiết bị</span></div></div><div class=grid>{cards}</div></div><script>function upd(){{document.getElementById('cnt').innerText='Đang chọn '+document.querySelectorAll('.chk:checked').length+' thiết bị'}}async function afk(e){{const ids=[...document.querySelectorAll('.chk:checked')].map(c=>c.value);if(!ids.length)return alert('Chọn ít nhất 1 máy!');await fetch('/api/batch-afk',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{uid:'{uid}',vm_ids:ids,enable:e}})}});location.reload()}}</script></body></html>"
     return web.Response(text=html, content_type="text/html")
 
 
@@ -1257,6 +1278,8 @@ async def start_all():
         ai_autonomous_supervisor.start()
     app = web.Application()
     app.router.add_get("/robots.txt", web_robots)
+    app.router.add_post("/api/batch-afk", web_api_batch_afk)
+    app.router.add_post("/api/batch-afk", web_api_batch_afk)
     app.router.add_get("/app", web_cloud_app)
     app.router.add_get("/", handle_getkey_home)
     app.router.add_get("/start-getkey", handle_start_getkey)
