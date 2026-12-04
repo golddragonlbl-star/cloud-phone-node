@@ -70,6 +70,12 @@ async def save_db(d: dict):
     with open(DATA_FILE, "w", encoding="utf-8") as f:
         json.dump(d, f, indent=2, ensure_ascii=False)
 
+def add_vault_log(u: dict, category: str, detail: str):
+    logs = u.setdefault("vault_logs", [])
+    ts = datetime.now(VN_TZ).strftime("%d/%m %H:%M")
+    logs.insert(0, {"ts": ts, "cat": category, "detail": detail})
+    del logs[30:]
+
 def get_user(d: dict, uid: int) -> dict:
     u = d.setdefault("users", {}).setdefault(str(uid), {
         "credits": 0, "buff_credits": 0, "daily_free_reg": 1, "daily_free_buff": 1,
@@ -359,6 +365,20 @@ def build_buff_embed(user: discord.Member, u: dict) -> discord.Embed:
     eb.add_field(name="Tự Động Gia Hạn", value=f"{'BẬT' if u.get('auto_renew') else 'TẮT'}", inline=True)
     return eb
 class PublicPanelView(discord.ui.View):
+    @discord.ui.button(label="Lịch Sử Tài Khoản", style=discord.ButtonStyle.secondary, custom_id="panel_history", row=2)
+    async def btn_history(self, interaction: discord.Interaction, button: discord.ui.Button):
+        u = get_user(get_db(), interaction.user.id, interaction.user.display_name)
+        logs = u.get("vault_logs", [])
+        vms = u.get("history", [])
+        lines = [f"`[{h['ts']}]` **{h['cat']}**: {h['detail']}" for h in logs[:12]]
+        for v in vms[:8]:
+            if isinstance(v, dict):
+                st = "Đã xóa/Hết hạn" if v.get("destroyed") else "Đang hoạt động"
+                lines.append(f"🖥️ **{v.get('id','VM')}** ({v.get('tier','').upper()}) • `{st}` → {v.get('url','N/A')}")
+        if not lines:
+            return await interaction.response.send_message("📭 Bạn chưa có lịch sử tài khoản nào.", ephemeral=True)
+        await interaction.response.send_message(embed=discord.Embed(title="📜 LỊCH SỬ TÀI KHOẢN & KHÔI PHỤC", description="\n".join(lines)[:3900], color=0x38BDF8), ephemeral=True)
+
     def init(self):
         super().init(timeout=None)
     @discord.ui.button(label="Get Máy (1h–12h)", style=discord.ButtonStyle.success, custom_id="pub_open_create", row=0)
