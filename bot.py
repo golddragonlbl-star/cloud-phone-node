@@ -966,8 +966,13 @@ async def handle_get_machine(i: discord.Interaction):
             u.setdefault("active_vms", []).append(vm_obj)
             u["total_mins"] = u.get("total_mins", 0) + mins
             save_db(d)
-        eb = discord.Embed(title="KHOI TAO CLOUD PHONE THANH CONG", description=f"Ma may: `{vm_obj.get('id')}` | Thoi han: **{mins} phut**\nEmail tam thoi (tu xoa khi het han): `{vm_obj.get('id').lower()}@1secmail.com`\n[Mo Cong Web App Cloudphone PRO](https://cloud-phone-node.onrenhttps://der.comp)", color=0x10B981)
-        await i.edit_original_response(embed=eb, view=None)
+        import secrets
+        tmp_mail = vm_obj.get("id","cp").lower().replace("-","")+"@1secmail.com"
+        tmp_pass = "CP@" + secrets.token_hex(4)
+        eb = discord.Embed(title="KHOI TAO CLOUD PHONE THANH CONG", description="Ma may: "+str(vm_obj.get("id"))+" | Thoi han: "+str(mins)+" phut"+chr(10)+"Email tam thoi: "+tmp_mail+chr(10)+"Mat khau tam: "+tmp_pass+chr(10)+"(Tu dong xoa & cap moi khi het han)", color=0x10B981)
+        v_btn = discord.ui.View()
+        v_btn.add_item(discord.ui.Button(label="Mo Web App Cloudphone PRO", url="https://cloud-phone-node.onrender.com/app", style=discord.ButtonStyle.link))
+        await i.edit_original_response(embed=eb, view=v_btn)
     finally:
         ACTIVE_USER_LOCKS.discard(uid)
 
