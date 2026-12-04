@@ -18,7 +18,7 @@ MAX_DAILY_GETKEY = 6
 MIN_LINK_SECONDS = 12
 
 NODES = [
-    {"name": "Node-01", "url": "https://trycloudflare.com", "secret": "CloudPhone2026"},
+    {"name": "Node-01", "url": "https://park-coral-noon-brad.trycloudflare.com", "secret": "CloudPhone2026"},
     {"name": "Node-02", "url": "https://park-coral-noon-brad.trycloudflare.com", "secret": "CloudPhone2026"}
 ]
 
@@ -762,13 +762,13 @@ async def on_message(message):
 
 async def start_all():
     app = web.Application()
-    app.router.add_get("/", web_home)
-    app.router.add_get("/start-getkey", web_start_getkey)
-    app.router.add_get("/verify", web_verify)
+    app.router.add_get("/", handle_getkey_home)
+    app.router.add_get("/start-getkey", handle_start_getkey)
+    app.router.add_get("/verify", handle_verify)
     app.router.add_get("/health", lambda req: web.json_response({"status": "ok"}))
     runner = web.AppRunner(app)
     await runner.setup()
-    site = web.TCPSite(runner, "0.0.0.0", PORT)
+    site = web.TCPSite(runner, "0.0.0.0", WEB_PORT)
     await site.start()
     await bot.start(BOT_TOKEN)
 
