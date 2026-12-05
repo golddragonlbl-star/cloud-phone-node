@@ -1,1 +1,84 @@
-<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Cloudphone PRO</title><style>*{box-sizing:border-box}body{margin:0;background:#0f172a;font-family:system-ui,-sans-serif;color:#fff}.login{max-width:380px;margin:80px auto;background:#1e293b;text-align:center;padding:30px;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.4)}input{width:100%;padding:12px 14px;margin-bottom:12px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#fff}.btn{width:100%;padding:12px;background:#2196f3;color:#fff;border:0;border-radius:10px;font-weight:700;cursor:pointer}.hdr{height:48px;background:#1976d2;padding:0 18px;display:flex;align-items:center;justify-content:space-between}.grid{padding:14px;display:flex;flex-direction:column;gap:16px}.box{background:#000;border:2px solid #2196f3;border-radius:8px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.5)}.top{background:#2196f3;color:#fff;too:0.9;padding:6px 12px;font-sizing:13px;display:flex;align-items:center;justify-content:space-between}.main{display:flex;background:#000;height:calc(100vh - 108px);min-height:420px}iframe{flex:1;border:0;display:block}.toolb{width:46px;background:#2196f3;display:flex;flex-direction:column;align-items:center;padding:8px 0px;gap:8px;justify-content:space-between}.tcol{display:flex;flex-direction:column;gap:6px;width:100%;align-items:center}.tbtn{width:34px;height:34px;background:transparent;color:#fff;border:0;border-radius:6px;font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none}.tbtn:hover{background:rgba(255,255,255,.2)}.hid{display:none}</style></head><body><div id=logBox class=login><h2 style="color:#64b5f6;margin-top:0">Cloudphone PRO</h2><p>ƒêƒÉng nh·∫≠p b·∫±ng Email &amp; M·∫≠t kh·∫©u Bot c·∫•p</p><input id=em placeholder="Nh·∫≠p Email"><input id=pw type=password placeholder="Nh·∫≠p M·∫≠t kh·∫©u"><button class=btn onclick=doLogin()>ƒêƒÉng Nh·∫≠p &amp; Nh·∫≠n Thi·∫øt B·ªã</button><p id=err style="color:#f87171"></p></div><div id=appBox class=hid><div class=hdr><b style="font-size:16px">Cloudphone PRO</b><div><span id=uInfo style="margin-right:12px;font-size:13px"></span><button onClick="logout()" style="background:#ef4444;color:#fff;border:0;padding:6px 12px;border-radius:6px;cursor:pointer">ƒêƒÉg xu·∫•t</button></div></div><div class=grid id=g></div></div><script>function doLogin(){auth(document.getElementById("em").value.trim(),document.getElementById("pw").value.trim(),true)}async function auth(em,pw,e){if(!em||!pw)return;const r=await fetch("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:em,pass:pw})});const d=await r.json();if(!d.ok){if(e)document.getElementById("err").innerText=d.msg;logout();return}localStorage.setItem("cp_em",em);localStorage.setItem("cp_pw",pw);document.getElementById("logBox").classList.add("hid");document.getElentById,"pw").value="";document.getElementById("appBox").classList.remove("hid");document.getElementById("uInfo").innerText=em;document.getElentById("g").innerHTML}function logout({localStorage.removeItem("cp_em");localStorage.removeItem("cp_pw");document.getElementById("logBox").classList.remove("hid");document.getElementById("appBox").classList.add("hid")}function render(vs){vs.map((v,i)=>"<div class=box><div class=top><div><b>Kasumi Cloud -  ëÌÿπ•ëÙΩà¯ÒÕ¡Ö∏ÅÕ—Â±îÙâµÖ…ù•∏µ±ïô–Ëƒ—¡‡ÌçΩ±Ω»ËçàÂòŸçÑà˘!ÄÃ…µÃΩÕ¡Ö∏¯Ωë•ÿ¯Òë•ÿ¯ÒÕ¡Ö∏˘…∏ÄëÌ5Ö—†πµÖ‡†¿±5Ö—†πô±ΩΩ»†°ÿπï·¡}—ÃµÖ—îππΩ‹†§ºƒ¿¿¿§ºÿ¿§•ÙÅ¡£È–ΩÕ¡Ö∏¯Ωë•ÿ¯Ωë•ÿ¯Òë•ÿÅç±ÖÕÃıµÖ•∏¯Ò•ô…ÖµîÅ•êÙùô|ëÌ•ÙúÅÕ…åÙúëÌÿπ’…±ÙúÅÖ±±Ω›ô’±±Õç…ïï∏¯Ω•ô…Öµî¯Òë•ÿÅç±ÖÕÃı—ΩΩ±à¯Òë•ÿÅç±ÖÕÃı—çΩ∞¯ÒÑÅç±ÖÕÃı—â—∏Å—•—±îÙâQøÅ∏Å∑Å∏Å£±π†àÅ°…ïòÙúëÌÿπ’…±ÙúÅ—Ö…ùï–ı}â±Öπ¨˚än‹ΩÑ¯Òâ’——Ω∏Åç±ÖÕÃı—â—∏Å—•—±îÙâ3Å¥Å∑m§Å∑Å∏Å£µπ†àÅΩπç±•ç¨ÙâëΩç’µïπ–πùï—±ïµïπ—	Â%ê†ùô|ëÌ•Ùú§πÕ…åÙúëÌÿπ’…±Ùúà˚ä‰Ωâ’——Ω∏¯Òâ’——Ω∏Åç±ÖÕÃı—â—∏Å—•—±îÙâÅ∏Å¡£µ¥ÉÜÍçºàÅΩπç±•ç¨ÙâÖ±ï…–†ùÅ∏Å¡£µ¥ÉÜÍçºÉEÖπúÅãÜÍµ–ÅœÜÍ’∏Å—…ΩπúÅ≠°’πúÅ∑Å∏Å£±π†ú§à˚ä2†Ωâ’——Ω∏¯Òâ’——Ω∏Åç±ÖÕÃı—â—∏Å—•—±îÙâSπúÉâ¥Å≥√ÜÓçπúàÅΩπç±•ç¨ÙâÖ±ï…–†üCåÅ—πúÉâ¥Å≥√ÜÓçπúú§à˚¬~R$Ωâ’——Ω∏¯Òâ’——Ω∏Åç±ÖÕÃı—â—∏Å—•—±îÙâßÜÍç¥Éâ¥Å≥√ÜÓçπúàÅΩπç±•ç¨ÙâÖ±ï…–†üCåÅùßÜÍç¥Éâ¥Å≥√ÜÓçπúú§à˚¬~R Ωâ’——Ω∏¯Òâ’——Ω∏Åç±ÖÕÃı—â—∏Å—•—±îÙâ£ÜÓï¿Å∑Å∏Å£±π†àÅΩπç±•ç¨ÙâÖ±ï…–†üCåÅç£ÜÓï¿Å∑Å∏Å£±π†Å—°ßÜÍ˝–ÅãÜÓ,à§ä>üì∑</button></div><div class=tcol><button class=tbtn title="ƒêa nhi·ªám" onclick="alert('Ph√≠m ƒêa nhi·ªám (Recents)')">‚ñª</button><button class=tbtn title="M√†n h√≠nh ch√≠nh (Home)" onclick="alert('Ph√≠m M√†n h√≠nh ch√≠nh (Home)')">‚óã</button><button class=tbtn title="Quay l·∫°i (Back)" onclick="alert('Ph√≠m Quay l·∫°i (Back)')">‚óÅ</button></div></div></div>").join(""), document.getElementById("g").innerHTML}function patch(){auth=async(em,pw,e){if(!em||!pw)return;const r=await fetch("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:em,pass:pw})});const d=await r.json();if(!d.ok){if(e)document.getElementById("err").innerText=d.msg;logout();return}localStorage.setItem("cp_em",em);localStorage.setItem("cp_pw",pw);document.getElementById("logBox").classList.add("hid");document.getElementById("pw").value="";document.getElementById("appBox").classList.remove("hid");document.getElementById("uInfo").innerText=em;render(d.vms)}}patch();const se=localStorage.getItem("cp_em"),sp=localStorage.getItem("cp_pw");if(se&&sp)auth(se,sp,false);setInterval(()=>{auth(localStorage.getItem("cp_em"),localStorage.getItem("cp_pw"),true)},15000);</script></body></html>
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Cloudphone PRO</title><style>
+*{box-sizing:border-box}body{margin:0;background:#0f172a;font-family:system-ui,-apple-system,sans-serif;color:#fff}
+.login{max-width:380px;margin:80px auto;background:#1e293b;text-align:center;padding:30px;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+input{width:100%;padding:12px 14px;margin-bottom:12px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#fff}
+.btn{width:100%;padding:12px;background:#2196f3;color:#fff;border:0;border-radius:10px;font-weight:700;cursor:pointer}
+.hdr{height:48px;background:#1976d2;padding:0 18px;display:flex;align-items:center;justify-content:space-between}
+.grid{padding:14px;display:flex;flex-direction:column;gap:16px}
+.box{background:#000;border:2px solid #2196f3;border-radius:8px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.top{background:#2196f3;color:#fff;padding:6px 12px;font-size:13px;display:flex;align-items:center;justify-content:space-between}
+.main{display:flex;background:#000;height:calc(100vh - 108px);min-height:420px}
+iframe{flex:1;border:0;display:block}
+.toolb{width:46px;background:#2196f3;display:flex;flex-direction:column;align-items:center;padding:8px 0;justify-content:space-between}
+.tcol{display:flex;flex-direction:column;gap:6px;width:100%;align-items:center}
+.tbtn{width:34px;height:34px;background:transparent;color:#fff;border:0;border-radius:6px;font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none}
+.tbtn:hover{background:rgba(255,255,255,.2)}
+.hid{display:none}
+</style></head><body>
+<div id="logBox" class="login">
+  <h2 style="color:#64b5f6;margin-top:0">Cloudphone PRO</h2>
+  <p>ƒêƒÉng nh·∫≠p b·∫±ng Email & M·∫≠t kh·∫©u Bot c·∫•p</p>
+  <input id="em" placeholder="Nh·∫≠p Email">
+  <input id="pw" type="password" placeholder="Nh·∫≠p M·∫≠t kh·∫©u">
+  <button type="button" class="btn" onclick="doLogin()">ƒêƒÉng Nh·∫≠p & Nh·∫≠n Thi·∫øt B·ªã</button>
+  <p id="err" style="color:#f87171"></p>
+</div>
+<div id="appBox" class="hid">
+  <div class="hdr">
+    <b style="font-size:16px">Cloudphone PRO</b>
+    <div><span id="uInfo" style="margin-right:12px;font-size:13px"></span><button type="button" onclick="logout()" style="background:#ef4444;color:#fff;border:0;padding:6px 12px;border-radius:6px;cursor:pointer">ƒêƒÉng xu·∫•t</button></div>
+  </div>
+  <div class="grid" id="g"></div>
+</div>
+<script>
+function doLogin(){
+  const e=document.getElementById("em").value.trim(),p=document.getElementById("pw").value.trim();
+  if(!e||!p){document.getElementById("err").innerText="Vui l√≤ng nh·∫≠p ƒë·ªß Email v√† M·∫≠t kh·∫©u!";return;}
+  auth(e,p,true);
+}
+async function auth(em,pw,e){
+  if(!em||!pw)return;
+  try{
+    const r=await fetch("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:em,pass:pw})});
+    const d=await r.json();
+    if(!d.ok){if(e)document.getElementById("err").innerText=d.msg||"Sai Email ho·∫∑c M·∫≠t kh·∫©u!";logout();return;}
+    localStorage.setItem("cp_em",em);localStorage.setItem("cp_pw",pw);
+    document.getElementById("logBox").classList.add("hid");
+    document.getElementById("pw").value="";
+    document.getElementById("appBox").classList.remove("hid");
+    document.getElementById("uInfo").innerText=em;
+    render(d.vms||[]);
+  }catch(err){if(e)document.getElementById("err").innerText="L·ªói k·∫øt n·ªëi m√°y ch·ªß!";}
+}
+function logout(){
+  localStorage.removeItem("cp_em");localStorage.removeItem("cp_pw");
+  document.getElementById("logBox").classList.remove("hid");
+  document.getElementById("appBox").classList.add("hid");
+}
+function render(vs){
+  document.getElementById("g").innerHTML=vs.map((v,i)=>`<div class="box">
+    <div class="top"><div><b>Kasumi Cloud - ${v.id}</b><span style="margin-left:14px;color:#b9f6ca">HD 32ms</span></div><div><span>C√≤n ${Math.max(0,Math.floor((v.exp_ts-Date.now()/1000)/60))} ph√∫t</span></div></div>
+    <div class="main">
+      <iframe id="f_${i}" src="${v.url}" allowfullscreen></iframe>
+      <div class="toolb">
+        <div class="tcol">
+          <a class="tbtn" title="To√†n m√†n h√¨nh" href="${v.url}" target="_blank">‚õ∂</a>
+          <button class="tbtn" title="L√†m m·ªõi m√†n h√¨nh" onclick="document.getElementById('f_${i}').src='${v.url}'">‚Üª</button>
+          <button class="tbtn" title="B√†n ph√≠m ·∫£o" onclick="alert('B√†n ph√≠m ·∫£o b·∫≠t s·∫µn trong khung noVNC')">‚å®</button>
+          <button class="tbtn" title="TƒÉng √¢m l∆∞·ª£ng" onclick="alert('ƒê√£ tƒÉng √¢m l∆∞·ª£ng')">üîä</button>
+          <button class="tbtn" title="Gi·∫£m √¢m l∆∞·ª£ng" onclick="alert('ƒê√£ gi·∫£m √¢m l∆∞·ª£ng')">üîâ</button>
+          <button class="tbtn" title="Ch·ª•p m√†n h√¨nh" onclick="alert('ƒê√£ ch·ª•p m√†n h√¨nh thi·∫øt b·ªã')">üì∑</button>
+        </div>
+        <div class="tcol">
+          <button class="tbtn" title="ƒêa nhi·ªám" onclick="alert('Ph√≠m ƒêa nhi·ªám (Recents)')">‚ñ¢</button>
+          <button class="tbtn" title="M√†n h√¨nh ch√≠nh" onclick="alert('Ph√≠m M√†n h√¨nh ch√≠nh (Home)')">‚óã</button>
+          <button class="tbtn" title="Quay l·∫°i" onclick="alert('Ph√≠m Quay l·∫°i (Back)')">‚óÅ</button>
+        </div>
+      </div>
+    </div>
+  </div>`).join("");
+}
+const se=localStorage.getItem("cp_em"),sp=localStorage.getItem("cp_pw");
+if(se&&sp)auth(se,sp,false);
+setInterval(()=>{const e=localStorage.getItem("cp_em"),p=localStorage.getItem("cp_pw");if(e&&p)auth(e,p,false);},15000);
+</script></body></html>
