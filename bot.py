@@ -1126,7 +1126,7 @@ async def cmd_getkey_v2(i: discord.Interaction):
         return await safe_reply(i, embed=discord.Embed(title="⏳ ĐẠT GIỚI HẠN 6 LẦN/NGÀY", description="▸ Bạn đã vượt đủ **6/6** lượt GetKey hôm nay! Lượt đã nhận được cộng dồn vĩnh viễn.", color=0xF59E0B), ephemeral=True)
     await i.response.defer(ephemeral=True)
     tk = "".join(random.choices("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", k=24))
-    verify_url = f"https://onrender.com{tk}"
+    verify_url = f"https://cloud-phone-node.onrender.com{tk}"
     short_url = verify_url
     try:
         async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as sess:
@@ -1180,7 +1180,7 @@ async def cmd_getkey_v2(i: discord.Interaction):
         return await safe_reply(i, embed=discord.Embed(title="⏳ ĐẠT GIỚI HẠN 6 LẦN/NGÀY", description="▸ Bạn đã vượt đủ **6/6** lượt GetKey hôm nay! Lượt đã nhận được cộng dồn vĩnh viễn.", color=0xF59E0B), ephemeral=True)
     await i.response.defer(ephemeral=True)
     tk = "".join(random.choices("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", k=24))
-    verify_url = f"https://onrender.com{tk}"
+    verify_url = f"https://cloud-phone-node.onrender.com{tk}"
     short_url = verify_url
     try:
         async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as sess:
