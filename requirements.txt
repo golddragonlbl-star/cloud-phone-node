@@ -1,2 +1,5 @@
-discord.py>=2.3.2
-aiohttp>=3.9.0
+fastapi
+uvicorn
+discord.py
+aiohttp
+requests
