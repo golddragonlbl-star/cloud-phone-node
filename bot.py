@@ -951,7 +951,7 @@ async def handle_get_machine(i: discord.Interaction):
         mins = random.choice([60, 60, 120, 120, 180, 240, 360, 720])
         vm_id = f"CP-{random.randint(100000, 999999)}"
         async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=25)) as sess:
-            async with sess.post(node["url"] + "/autoclick", params={"rd_name": f"rd_{vm_id}", "web_name": f"web_{vm_id}", "vm_id": vm_id}, json={"vm_id": vm_id, "rd_name": f"rd_{vm_id}", "web_name": f"web_{vm_id}", "tier": "pro"}, headers={"x-secret": node.get("secret", NODE_SECRET)}) as r:
+            async with sess.post(node["url"] + "/vms/create", params={"rd_name": f"rd_{vm_id}", "web_name": f"web_{vm_id}", "vm_id": vm_id}, json={"vm_id": vm_id, "rd_name": f"rd_{vm_id}", "web_name": f"web_{vm_id}", "tier": "pro"}, headers={"x-secret": node.get("secret", NODE_SECRET)}) as r:
                 if r.status != 200:
                     txt = await r.text()
                     return await i.edit_original_response(embed=discord.Embed(title="⚠️ LỖI KHỞI TẠO TRÊN NODE", description=f"```{txt[:300]}```", color=0xEF4444), view=None)

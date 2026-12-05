@@ -7,6 +7,7 @@ VMS = {}
 def health(): return {"ok": True}
 
 @app.post("/vms/create")
+@app.post("/autoclick")
 async def create(req: Request):
     d = await req.json()
     vid = d.get("vm_id","CP-"+str(random.randint(100000,999999)))
