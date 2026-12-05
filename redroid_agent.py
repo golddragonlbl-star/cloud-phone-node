@@ -10,6 +10,18 @@ VIRUS_SIGS = ["xmrig", "kinsing", "kdevtmpfsi", "minerd", "cpuminer", "masscan",
 APK_MALWARE = ["trojan", "spyware", "keylogger", "rat.", "miner", "adware", "hacktool", "stealer", "payload"]
 BLOCKED_COUNT = 0
 
+
+IDLE_LIMIT_SEC = 600
+
+def apply_cpu_mode(rd_name, is_idle):
+    try:
+        if is_idle:
+            subprocess.run(["docker", "update", "--cpus=0.35", "--cpu-shares=256", rd_name], stderr=subprocess.DEVNULL)
+        else:
+            subprocess.run(["docker", "update", "--cpus=2.0", "--cpu-shares=1024", rd_name], stderr=subprocess.DEVNULL)
+    except Exception:
+        pass
+
 def get_mem_usage():
     try:
         with open("/proc/meminfo") as f:
@@ -62,6 +74,14 @@ def ai_watchdog_loop():
                     try: info["cf"].terminate()
                     except Exception: pass
                 VMS.pop(k, None)
+                continue
+            if now - info.get("last_touch", now) >= IDLE_LIMIT_SEC and not info.get("idle_opt", False):
+                apply_cpu_mode(k, True)
+                info["idle_opt"] = True
+                subprocess.run(["sync"], stderr=subprocess.DEVNULL)
+                try:
+                    with open("/proc/sys/vm/drop_caches", "w") as f: f.write("3\n")
+                except Exception: pass
         for cname in subprocess.getoutput("docker ps -a --filter name=rd_ --format {{.Names}}").splitlines():
             cname = cname.strip()
             if cname and cname not in VMS:
@@ -101,6 +121,13 @@ async def vm_action(vm_id: str, req: Request):
     except Exception: d = {}
     act = d.get("action", "")
     rd_name = "rd_" + vm_id.replace("-", "_")
+    if rd_name in VMS:
+        VMS[rd_name]["last_touch"] = time.time()
+        if VMS[rd_name].get("idle_opt", False):
+            apply_cpu_mode(rd_name, False)
+            VMS[rd_name]["idle_opt"] = False
+    if act == "touch":
+        return {"ok": True, "mode": "ACTIVE", "msg": "AI: Phat hien nguoi choi dang tuong tac (100% CPU)"}
     if act == "scan_virus":
         threats = ai_antivirus_scan()
         if threats:
@@ -169,5 +196,5 @@ async def create(req: Request):
         try: cf.terminate()
         except Exception: pass
         raise HTTPException(status_code=500, detail="Khong tao duoc duong ham Cloudflare Tunnel!")
-    VMS[rd_name] = {"exp": time.time() + int(d.get("minutes", 60)) * 60, "cf": cf, "port": port}
+    VMS[rd_name] = {"exp": time.time() + int(d.get("minutes", 60)) * 60, "cf": cf, "port": port, "last_touch": time.time(), "idle_opt": False}
     return {"ok": True, "vm_id": vid, "id": vid, "rd_name": rd_name, "port": port, "web_url": web_url, "url": web_url}

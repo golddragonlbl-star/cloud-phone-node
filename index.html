@@ -36,8 +36,29 @@ iframe.portrait{width:410px;max-width:100%}
   <div class="grid" id="g"></div>
 </div>
 <script>
-const afkTimers={};
+const afkTimers={},lastTouchMap={};
 function tip(m){const t=document.getElementById("toast");t.innerText=m;t.style.display="block";clearTimeout(t._tm);t._tm=setTimeout(()=>t.style.display="none",2600);}
+
+function pingTouch(vid,i){
+  const now=Date.now();
+  const prev=lastTouchMap[vid]||0;
+  lastTouchMap[vid]=now;
+  const el=document.getElementById("st_"+i);
+  if(el){el.innerText="🟢 Đang chơi (100% CPU)";el.style.color="#b9f6ca";}
+  if(now-prev>15000){
+    fetch("/api/vm_action",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({vm_id:vid,action:"touch"})}).catch(()=>{});
+  }
+}
+setInterval(()=>{
+  const now=Date.now();
+  Object.keys(lastTouchMap).forEach((vid,idx)=>{
+    if(now-lastTouchMap[vid]>=600000){
+      const el=document.getElementById("st_"+idx);
+      if(el){el.innerText="🟡 Treo máy >10p (AI Tiết kiệm 80% CPU)";el.style.color="#fde047";}
+    }
+  });
+},15000);
+
 function doLogin(){
   const e=document.getElementById("em").value.trim(),p=document.getElementById("pw").value.trim();
   if(!e||!p){document.getElementById("err").innerText="Vui lòng nhập đủ Email và Mật khẩu!";return;}
@@ -100,7 +121,7 @@ function render(vs){
   document.getElementById("g").innerHTML=vs.map((v,i)=>`<div class="box" id="box_${i}">
     <div class="top"><div><b>Kasumi Cloud - ${v.id}</b><span style="margin-left:14px;color:#b9f6ca">HD 32ms • AI Watchdog</span></div><div><span>Còn ${Math.max(0,Math.floor((v.exp_ts-Date.now()/1000)/60))} phút</span></div></div>
     <div class="main">
-      <div class="stage"><iframe id="f_${i}" src="${v.url}" allowfullscreen></iframe></div>
+      <div class="stage" onmousemove="pingTouch('${v.id}',${i})" onmousedown="pingTouch('${v.id}',${i})" ontouchstart="pingTouch('${v.id}',${i})"><iframe id="f_${i}" src="${v.url}" allowfullscreen></iframe></div>
       <div class="toolb">
         <div class="tcol">
           <button class="tbtn" title="Toàn màn hình" onclick="toggleFull('box_${i}')">⛶</button>
