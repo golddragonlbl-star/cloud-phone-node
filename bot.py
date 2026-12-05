@@ -400,7 +400,7 @@ class AutoClickConfirmView(discord.ui.View):
         await i.response.defer(ephemeral=True)
         node = next((n for n in NODES if n["id"] == self.vm.get("node_id")), NODES[0])
         try:
-            async with bot.http_session.post(f"{node['url']}/autoclick", params={"rd_name": self.vm["rd_name"], "enable": "true"}, headers={"x-secret": NODE_SECRET}) as resp:
+            async with bot.http_session.post(f"{node['url']}/vms/create", params={"rd_name": self.vm["rd_name"], "enable": "true"}, headers={"x-secret": NODE_SECRET}) as resp:
                 ok = resp.status == 200
         except Exception:
             ok = False
@@ -414,7 +414,7 @@ class AutoClickConfirmView(discord.ui.View):
         await i.response.defer(ephemeral=True)
         node = next((n for n in NODES if n["id"] == self.vm.get("node_id")), NODES[0])
         try:
-            await bot.http_session.post(f"{node['url']}/autoclick", params={"rd_name": self.vm["rd_name"], "enable": "false"}, headers={"x-secret": NODE_SECRET})
+            await bot.http_session.post(f"{node['url']}/vms/create", params={"rd_name": self.vm["rd_name"], "enable": "false"}, headers={"x-secret": NODE_SECRET})
         except Exception:
             pass
         await i.edit_original_response(embed=discord.Embed(title="🛑 ĐÃ TẮT AUTO-CLICK", description=f"Đã dừng tự động chạm màn hình trên máy **{self.vm['id']}**.", color=0x64748B), view=None)
