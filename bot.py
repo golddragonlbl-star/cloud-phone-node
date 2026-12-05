@@ -98,6 +98,7 @@ def get_user(d: dict, uid: int, *args) -> dict:
     u.setdefault("history", [])
     return u
 
+
 def is_event_active(d: dict) -> tuple[bool, int]:
     end_ts = int(d.get("event_end_ts", 0))
     return (end_ts > int(time.time()), end_ts)
@@ -113,6 +114,7 @@ def roll_vm_minutes(d: dict) -> tuple[int, str]:
         if x <= acc:
             return m, tag
     return 180, "Ưu Đãi"
+
 
 def roll_buff_minutes(d: dict) -> tuple[int, str]:
     pool = [(30, "+30p", 40), (60, "+1h", 30), (120, "+2h", 18), (240, "+4h", 9), (360, "+6h", 3)]
@@ -134,7 +136,7 @@ async def pick_best_node():
     async with aiohttp.ClientSession() as session:
         for node in get_all_nodes(get_db()):
             try:
-                async with session.get(f"{node['url'].rstrip('/')}/health", headers={""), "x-secret": node["secret"]}, timeout=5) as r:
+                async with session.get(f"{node['url'].rstrip('/')}/health", headers={"x-secret": node["secret"]}, timeout=5) as r:
                     if r.status == 200:
                         data = await r.json()
                         if data["running"] < data["max"] and data["ram_free_gb"] > max_free_ram:
@@ -154,6 +156,7 @@ def render_web_page(title: str, status_badge: str, is_ok: bool, uname: str = "",
     else:
         rewards_html = f'<div class="err-box">{html.escape(msg)}</div>'
     return f'<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{html.escape(title)}</title><style>*{{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}}body{{min-height:100vh;background:radial-gradient(circle at top,#1e1b4b,#090d16 70%);color:#f8fafc;display:flex;align-items:center;justify-content:center;padding:20px}}.wrap{{max-width:520px;width:100%;background:rgba(15,23,42,0.92);border:1px solid rgba(148,163,184,0.2);border-radius:20px;padding:28px 22px;box-shadow:0 20px 50px rgba(0,0,0,0.6),0 0 40px {glow};text-align:center}}.badge{{display:inline-block;padding:6px 14px;border-radius:999px;background:{glow};color:{accent};font-weight:700;font-size:12px;letter-spacing:1px;margin-bottom:12px}}h1{{font-size:22px;margin-bottom:8px;color:#fff}}.user{{color:#94a3b8;font-size:14px;margin-bottom:18px}}.rewards{{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}}.card{{background:rgba(30,41,59,0.85);border:1px solid rgba(16,185,129,0.35);border-radius:14px;padding:14px 10px}}.tag{{font-size:19px;font-weight:800;color:#10b981;margin-bottom:4px}}.lbl{{font-size:13px;font-weight:600;color:#e2e8f0;margin-bottom:4px}}.sub{{font-size:12px;color:#94a3b8}}.bonus{{background:rgba(168,85,247,0.18);border:1px solid rgba(168,85,247,0.5);color:#e9d5ff;font-size:13px;padding:12px;border-radius:12px;margin-bottom:12px}}.note{{background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);color:#fcd34d;font-size:12.5px;padding:11px;border-radius:12px;line-height:1.5;margin-bottom:16px}}.err-box{{background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.35);color:#fca5a5;font-size:14px;padding:15px;border-radius:12px;margin-bottom:16px}}.btn{{display:inline-block;width:100%;padding:13px;border-radius:12px;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;font-weight:700;text-decoration:none;font-size:15px}}</style></head><body><div class="wrap"><div class="badge">{html.escape(status_badge)}</div><h1>{html.escape(title)}</h1><div class="user">Tài khoản: <b>{safe_user}</b></div>{rewards_html}<a class="btn" href="discord://-">Mở Ứng Dụng Discord Ngay</a><div style=text-align:center;margin-top:18px><a href=/app?uid=1275438236818346032 style=display:inline-block;background:#2563eb;color:#fff;padding:14px 28px;border-radius:12px;text-decoration:none;font-weight:700;font-size:15px>📱 Vào Bảng Điều Khiển Cloudphone PRO</a></div></div></body></html>'
+
 
 def render_getkey_portal(prefill_uid: str = "", err: str = "") -> str:
     safe_uid = html.escape(prefill_uid)
@@ -314,7 +317,7 @@ class Bot(commands.Bot):
                 await save_db(d)
         for n_url, n_sec, rd_n, web_n in destroy_jobs:
             try:
-                async with self.http_session.post(f"{n_url}/destroy", params={"rd_name": rd_n, "web_name": web_n}, headers={""), "x-secret": n_sec}) as _:
+                async with self.http_session.post(f"{n_url}/destroy", params={"rd_name": rd_n, "web_name": web_n}, headers={"x-secret": n_sec}) as _:
                     pass
             except Exception:
                 pass
@@ -397,7 +400,7 @@ class AutoClickConfirmView(discord.ui.View):
         await i.response.defer(ephemeral=True)
         node = next((n for n in NODES if n["id"] == self.vm.get("node_id")), NODES[0])
         try:
-            async with bot.http_session.post(f"{node['url']}/vms/create", params={"rd_name": self.vm["rd_name"], "enable": "true"}, headers={""), "x-secret": NODE_SECRET}) as resp:
+            async with bot.http_session.post(f"{node['url']}/vms/create", params={"rd_name": self.vm["rd_name"], "enable": "true"}, headers={"x-secret": NODE_SECRET}) as resp:
                 ok = resp.status == 200
         except Exception:
             ok = False
@@ -411,7 +414,7 @@ class AutoClickConfirmView(discord.ui.View):
         await i.response.defer(ephemeral=True)
         node = next((n for n in NODES if n["id"] == self.vm.get("node_id")), NODES[0])
         try:
-            await bot.http_session.post(f"{node['url']}/vms/create", params={"rd_name": self.vm["rd_name"], "enable": "false"}, headers={""), "x-secret": NODE_SECRET})
+            await bot.http_session.post(f"{node['url']}/vms/create", params={"rd_name": self.vm["rd_name"], "enable": "false"}, headers={"x-secret": NODE_SECRET})
         except Exception:
             pass
         await i.edit_original_response(embed=discord.Embed(title="🛑 ĐÃ TẮT AUTO-CLICK", description=f"Đã dừng tự động chạm màn hình trên máy **{self.vm['id']}**.", color=0x64748B), view=None)
@@ -439,6 +442,7 @@ class PublicPanelView(discord.ui.View):
     @discord.ui.button(label="🎁 Quay Mã Buff", style=discord.ButtonStyle.primary, custom_id="menu_roll_buff", row=0)
     async def btn_buff(self, i: discord.Interaction, button: discord.ui.Button):
         await handle_roll_buff(i)
+
 
 class OtpView(discord.ui.View):
     def init(self):
@@ -519,7 +523,7 @@ class CreateView(discord.ui.View):
             node = await pick_best_node()
             if not node:
                 return await i.edit_original_response(embed=discord.Embed(title="SERVER ĐANG ĐẦY TẢI", description="Tất cả máy chủ đều đang đầy slot hoặc bảo trì. Lượt chưa bị trừ!", color=0xEF4444))
-            async with bot.http_session.post(f"{node['url'].rstrip('/')}/provision", params={"user_id": str(i.user.id), "tier": svc}, headers={""), "x-secret": node["secret"]}, timeout=35) as r:
+            async with bot.http_session.post(f"{node['url'].rstrip('/')}/provision", params={"user_id": str(i.user.id), "tier": svc}, headers={"x-secret": node["secret"]}, timeout=35) as r:
                 if r.status != 200:
                     err = await r.text()
                     return await i.edit_original_response(embed=discord.Embed(title="LỖI KHỞI TẠO MÁY", description=f"{err}\nLượt chưa bị trừ!", color=0xEF4444))
@@ -658,6 +662,7 @@ async def send_top_panel(i: discord.Interaction):
     desc = "\n".join(lines) if lines else "Chưa có dữ liệu xếp hạng. Hãy là người đầu tiên dùng /get!"
     await safe_reply(i, embed=discord.Embed(title="BẢNG XẾP HẠNG CAO THỦ CLOUD PHONE", description=desc, color=0xF59E0B), ephemeral=True)
 
+
 async def cmd_menu(i: discord.Interaction):
     eb = discord.Embed(
         title="📱 BẢNG ĐIỀU KHIỂN TRUNG TÂM CLOUD PHONE AI",
@@ -673,6 +678,7 @@ async def cmd_menu(i: discord.Interaction):
 @bot.tree.command(name="get", description="Khởi tạo máy ảo Cloud Phone (1h–12h) tự cài Chrome")
 async def cmd_get(i: discord.Interaction):
     await handle_get_machine(i)
+
 
 async def cmd_getkey(i: discord.Interaction):
     u = get_user(get_db(), i.user.id, i.user.display_name)
@@ -696,6 +702,7 @@ async def cmd_boss(i: discord.Interaction):
     )
     await safe_reply(i, embed=eb, view=AdminPanelView() if "AdminPanelView" in globals() else None, ephemeral=True)
 
+
 @bot.command(name="xoalenh")
 async def xoalenh(ctx):
     if ctx.author.id not in ADMIN_IDS:
@@ -705,6 +712,7 @@ async def xoalenh(ctx):
     await bot.tree.sync(guild=ctx.guild)
     await bot.tree.sync()
     await m.edit(content="✅ Đã xóa sạch toàn bộ lệnh thừa/trùng và đồng bộ lại 4 lệnh chuẩn (`/menu`, `/get`, `/getkey`, `/boss`)! Hãy bấm **Ctrl + R** để tải lại Discord.")
+
 
 @bot.event
 async def on_message(message):
@@ -720,6 +728,8 @@ async def on_message(message):
     if hasattr(bot, "process_commands"):
         await bot.process_commands(message)
 
+
+
 async def cmd_may(i: discord.Interaction):
     await send_my_vms(i)
 
@@ -727,8 +737,10 @@ async def cmd_may(i: discord.Interaction):
 async def cmd_otp(i: discord.Interaction):
     await send_otp_panel(i)
 
+
 async def cmd_top(i: discord.Interaction):
     await send_top_panel(i)
+
 
 async def cmd_history(i: discord.Interaction):
     u = get_user(get_db(), i.user.id, i.user.display_name)
@@ -736,6 +748,7 @@ async def cmd_history(i: discord.Interaction):
     txt = "\n".join([f"• {h}" for h in hist]) if hist else "• Chưa có lịch sử hoạt động nào."
     eb = discord.Embed(title="📜 LỊCH SỬ TÀI KHOẢN & THIẾT BỊ", description=f"• Lượt tạo máy còn: **{u.get('vm_tickets',0)}** | Lượt Buff: **{u.get('buff_tickets',0)}**\n• GetKey hôm nay: **{u.get('gk_count',0)}/6**\n\n**Hoạt động gần nhất:**\n{txt}", color=0xA855F7)
     await safe_reply(i, embed=eb, ephemeral=True)
+
 
 def get_all_nodes(d: dict) -> list:
     merged = {n["name"]: n for n in NODES}
@@ -764,6 +777,7 @@ async def cmd_nodes(i: discord.Interaction):
     eb = discord.Embed(title=f"🌐 CỤM MÁY CHỦ CLOUD PHONE ({len(nodes)*16} MÁY)", description="\n".join(lines), color=0x10B981)
     await safe_reply(i, embed=eb, ephemeral=True)
 
+
 AI_NODE_STATUS = {}
 
 async def ai_probe_nodes():
@@ -777,7 +791,7 @@ async def ai_probe_nodes():
     async def _chk(n):
         t0 = time.time()
         try:
-            async with sess.get(n["url"] + "/health", headers={""), "x-secret": n.get("secret", NODE_SECRET)}) as r:
+            async with sess.get(n["url"] + "/health", headers={"x-secret": n.get("secret", NODE_SECRET)}) as r:
                 if r.status == 200:
                     data = await r.json()
                     ping = round((time.time() - t0) * 1000)
@@ -813,7 +827,7 @@ async def ai_autonomous_supervisor():
                         node = next((n for n in get_all_nodes(d) if n["name"] == vm.get("node_name")), None)
                         if node:
                             try:
-                                await bot.http_session.post(f"{node['url']}/destroy", params={"rd_name": vm["rd_name"], "web_name": vm.get("web_name", "")}, headers={""), "x-secret": node.get("secret", NODE_SECRET)})
+                                await bot.http_session.post(f"{node['url']}/destroy", params={"rd_name": vm["rd_name"], "web_name": vm.get("web_name", "")}, headers={"x-secret": node.get("secret", NODE_SECRET)})
                             except Exception:
                                 pass
                     else:
@@ -850,6 +864,7 @@ async def cmd_ai(i: discord.Interaction):
     eb = discord.Embed(title="🧠 TRUNG TÂM TRÍ TUỆ NHÂN TẠO CLOUD PHONE AI", description=f"**Tổng tải toàn cụm:** `{tot_run} / {tot_max}` máy đang treo\n\n" + "\n".join(lines) + f"\n\n**💡 Đề xuất tự động của AI:**\n{advice}", color=0x38BDF8)
     await safe_reply(i, embed=eb, ephemeral=True)
 
+
 async def handle_ai_register_node(request):
     if request.headers.get("x-secret") != NODE_SECRET:
         return web.json_response({"error": "unauthorized"}, status=403)
@@ -869,12 +884,14 @@ async def handle_ai_register_node(request):
         save_db(d)
     return web.json_response({"status": "synced", "name": name, "url": url})
 
+
 def ai_link4m_banner(d: dict) -> str:
     tot_run = sum(v.get("running", 0) for v in AI_NODE_STATUS.values() if v.get("ok"))
     tot_max = sum(v.get("max", 12) for v in AI_NODE_STATUS.values() if v.get("ok")) or 12
     if tot_run < tot_max * 0.5:
         return "⚡ **[AI GIỜ VÀNG ĐANG MỞ]** Server đang rất thoáng (`" + f"{tot_run}/{tot_max}" + "` máy) — Vượt Link4m ngay lúc này được **AI ưu tiên tăng tỷ lệ nổ 6h–12h**!"
     return "🔥 **[AI CAO ĐIỂM]** Vượt Link4m để tích lũy lượt nhận máy & Quay Mã Buff VIP ngay!"
+
 
 async def cmd_menu_main(i: discord.Interaction):
     await i.response.defer(ephemeral=True)
@@ -895,6 +912,7 @@ async def cmd_menu_main(i: discord.Interaction):
     eb.set_footer(text="🤖 Cloud Phone AI • Dùng /getkey để nhận thêm lượt • /may để quản lý máy")
     await safe_reply(i, embed=eb, view=PublicPanelView(), ephemeral=True)
 
+
 @bot.tree.error
 async def on_all_tree_errors(i: discord.Interaction, error: discord.app_commands.AppCommandError):
     msg = f"⚠️ **Lỗi thực thi lệnh:** `{str(error)[:180]}`"
@@ -905,6 +923,8 @@ async def on_all_tree_errors(i: discord.Interaction, error: discord.app_commands
             await safe_reply(i, msg, ephemeral=True)
     except Exception:
         pass
+
+
 
 ACTIVE_USER_LOCKS = set()
 
@@ -931,7 +951,7 @@ async def handle_get_machine(i: discord.Interaction):
         mins = random.choice([60, 60, 120, 120, 180, 240, 360, 720])
         vm_id = f"CP-{random.randint(100000, 999999)}"
         async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=25)) as sess:
-            async with sess.post(node["url"] + "/vms/create", params={"rd_name": f"rd_{vm_id}", "web_name": f"web_{vm_id}", "vm_id": vm_id}, json={"vm_id": vm_id, "rd_name": f"rd_{vm_id}", "web_name": f"web_{vm_id}", "tier": "pro"}, headers={""), "x-secret": node.get("secret", NODE_SECRET)}) as r:
+            async with sess.post(node["url"] + "/vms/create", params={"rd_name": f"rd_{vm_id}", "web_name": f"web_{vm_id}", "vm_id": vm_id}, json={"vm_id": vm_id, "rd_name": f"rd_{vm_id}", "web_name": f"web_{vm_id}", "tier": "pro"}, headers={"x-secret": node.get("secret", NODE_SECRET)}) as r:
                 if r.status != 200:
                     txt = await r.text()
                     return await i.edit_original_response(embed=discord.Embed(title="⚠️ LỖI KHỞI TẠO TRÊN NODE", description=f"```{txt[:300]}```", color=0xEF4444), view=None)
@@ -1048,12 +1068,14 @@ async def cmd_security_audit(i: discord.Interaction):
     eb = discord.Embed(title="🛡️ BÁO CÁO QUÉT BẢO MẬT & CHỐNG KHAI THÁC TRÁI PHÉP", description="\n".join(checks), color=0x10B981)
     await safe_reply(i, embed=eb, ephemeral=True)
 
+
 def render_pro_verify_page(title: str, badge: str, ok: bool, uname: str = "", cr: int = 0, bcr: int = 0, gk: int = 0, bonus: str = "", msg: str = "") -> str:
     ac = "#10b981" if ok else "#ef4444"
     gl = "rgba(16,185,129,0.25)" if ok else "rgba(239,68,68,0.25)"
     bn = f"<div style=\"background:rgba(168,85,247,0.2);border:1px solid #a855f7;padding:12px;border-radius:12px;margin-top:12px;color:#e9d5ff\">🎉 <b>THƯỞNG MỐC LẦN {gk}:</b> {bonus}</div>" if bonus else ""
     body = f"<div style=\"display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0\"><div style=\"background:#1e293b;padding:14px;border-radius:14px;border:1px solid #10b98155\"><b style=\"color:#10b981;font-size:18px\">+1 LƯỢT MÁY</b><br><small>Tổng hiện có: {cr}</small></div><div style=\"background:#1e293b;padding:14px;border-radius:14px;border:1px solid #10b98155\"><b style=\"color:#10b981;font-size:18px\">+1 LƯỢT BUFF</b><br><small>Tổng hiện có: {bcr}</small></div></div>{bn}" if ok else f"<div style=\"background:#ef444422;border:1px solid #ef444455;padding:14px;border-radius:12px;color:#fca5a5;margin:16px 0\">{msg}</div>"
     return f"<!DOCTYPE html><html lang=\"vi\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>{title}</title></head><body style=\"margin:0;min-height:100vh;background:radial-gradient(circle at top,#1e1b4b,#090d16 70%);color:#f8fafc;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;padding:20px\"><div style=\"max-width:480px;width:100%;background:rgba(15,23,42,0.92);border:1px solid rgba(148,163,184,0.2);border-radius:20px;padding:28px;box-shadow:0 20px 50px rgba(0,0,0,0.6),0 0 40px {gl};text-align:center\"><span style=\"padding:6px 14px;border-radius:999px;background:{gl};color:{ac};font-weight:700;font-size:12px\">{badge}</span><h2 style=\"margin:12px 0 6px\">{title}</h2><div style=\"color:#94a3b8;font-size:14px\">Tài khoản: <b>{uname}</b></div>{body}<a href=\"discord://-\" style=\"display:block;margin-top:16px;padding:13px;border-radius:12px;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;font-weight:700;text-decoration:none\">Mở Ứng Dụng Discord Ngay</a><div style=text-align:center;margin-top:18px><a href=/app?uid=1275438236818346032 style=display:inline-block;background:#2563eb;color:#fff;padding:14px 28px;border-radius:12px;text-decoration:none;font-weight:700;font-size:15px>📱 Vào Bảng Điều Khiển Cloudphone PRO</a></div></div></body></html>"
+
 
 async def ai_smart_decorator(scene: str, srv: str, d: dict) -> str:
     tot_run = sum(v.get("running", 0) for v in AI_NODE_STATUS.values() if v.get("ok"))
@@ -1068,6 +1090,7 @@ async def ai_smart_decorator(scene: str, srv: str, d: dict) -> str:
     if scene == "out_of_turns":
         return f"💡 Hôm nay bạn đã dùng hết lượt miễn phí tại **{srv}** — vượt ngay **GetKey Link4m** để nhận thêm lượt cộng dồn vĩnh viễn!"
     return f"🚀 Đang kết nối tới cụm **{srv}** ({free_slots} máy trống)..."
+
 
 @bot.tree.command(name="grant", description="[Admin] Cộng hoặc trừ lượt Tạo Máy / Quay Buff cho thành viên")
 @app_commands.choices(type=[
@@ -1094,6 +1117,8 @@ async def cmd_admin_add_turns(i: discord.Interaction, user: discord.Member, amou
     )
     await safe_reply(i, embed=eb, ephemeral=True)
 
+
+
 async def cmd_getkey_v2(i: discord.Interaction):
     d = get_db()
     u = get_user(d, i.user.id)
@@ -1117,6 +1142,7 @@ async def cmd_getkey_v2(i: discord.Interaction):
     eb = discord.Embed(title=f"🔑 CỔNG GETKEY LINK4M • LẦN {u['gk_count']+1}/6", description=f"▸ **Bước 1:** Mở link vượt xác nhận:\n{short_url}\n\n▸ **Bước 2:** Hoàn tất tự động cộng **+1 Lượt Tạo Máy** & **+1 Lượt Quay Buff** (Cộng dồn vĩnh viễn)!", color=0x3B82F6)
     await safe_reply(i, embed=eb, ephemeral=True)
 
+
 async def cmd_may_v2(i: discord.Interaction):
     d = get_db()
     u = get_user(d, i.user.id)
@@ -1129,6 +1155,7 @@ async def cmd_may_v2(i: discord.Interaction):
         eb.add_field(name=f"🟢 {v['id']} ({v.get('node_name', 'Node-01')})", value=f"▸ Hết hạn: <t:{v['exp_ts']}:R>\n▸ Truy cập: [Mở Màn Hình Cloud Phone]({v['url']})", inline=False)
     await safe_reply(i, embed=eb, ephemeral=True)
 
+
 async def cmd_top_v2(i: discord.Interaction):
     d = get_db()
     ranked = sorted(d.get("users", {}).items(), key=lambda x: x[1].get("total_mins", 0), reverse=True)[:10]
@@ -1136,12 +1163,14 @@ async def cmd_top_v2(i: discord.Interaction):
     eb = discord.Embed(title="🏆 BẢNG XẾP HẠNG TREO CLOUD PHONE", description="\n".join(lines) if lines else "Chưa có dữ liệu xếp hạng. Hãy dùng **`/menu`** để nhận máy đầu tiên!", color=0xF59E0B)
     await safe_reply(i, embed=eb, ephemeral=True)
 
+
 async def cmd_history_v2(i: discord.Interaction):
     u = get_user(get_db(), i.user.id)
     vms = u.get("active_vms", [])[-5:]
     lines = [f"• `{v['id']}` — Gói `{v.get('mins', 60)//60}h` ({v.get('node_name', 'Node-01')})" for v in vms]
     eb = discord.Embed(title="📜 LỊCH SỬ THIẾT BỊ GẦN ĐÂY", description="\n".join(lines) if lines else "Bạn chưa tạo thiết bị nào.", color=0x8B5CF6)
     await safe_reply(i, embed=eb, ephemeral=True)
+
 
 @bot.tree.command(name="getkey", description="Vượt Link4m nhận +1 Lượt Tạo Máy & +1 Lượt Quay Buff (6 lần/ngày)")
 async def cmd_getkey_v2(i: discord.Interaction):
@@ -1196,6 +1225,7 @@ async def cmd_history_v2(i: discord.Interaction):
     eb = discord.Embed(title="📜 LỊCH SỬ THIẾT BỊ GẦN ĐÂY", description="\n".join(lines) if lines else "Bạn chưa tạo thiết bị nào.", color=0x8B5CF6)
     await safe_reply(i, embed=eb, ephemeral=True)
 
+
 @bot.tree.command(name="rates", description="Xem bảng tỷ lệ thời gian trúng Get Máy và Quay Mã Buff")
 async def cmd_rates_info(i: discord.Interaction):
     eb = discord.Embed(
@@ -1216,8 +1246,11 @@ async def cmd_rates_info(i: discord.Interaction):
     eb.set_footer(text="💡 Vượt /getkey mỗi ngày để tích lũy lượt Get Máy & Quay Buff không giới hạn!")
     await safe_reply(i, embed=eb, ephemeral=True)
 
+
+
 async def web_robots(request):
     return web.Response(text="User-agent: *\nDisallow: /verify\nAllow: /\nAllow: /app\n", content_type="text/plain")
+
 
 async def web_api_batch_afk(request):
     data = await request.json()
@@ -1235,7 +1268,7 @@ async def web_api_batch_afk(request):
                 n = nodes.get(v.get("node_name", "Node-01"))
                 if n:
                     try:
-                        await sess.post(n["url"] + "/toggle-afk", params={"rd_name": v["rd_name"], "enable": str(enable).lower()}, headers={""), "x-secret": n.get("secret", NODE_SECRET)})
+                        await sess.post(n["url"] + "/toggle-afk", params={"rd_name": v["rd_name"], "enable": str(enable).lower()}, headers={"x-secret": n.get("secret", NODE_SECRET)})
                     except Exception:
                         pass
                 cnt += 1
@@ -1248,13 +1281,14 @@ async def web_cloud_app(request):
         return web.FileResponse(p)
     return web.Response(text="Cloudphone Ready - Hay tha file index.html tu v0.dev vao thu muc du an!", content_type="text/plain")
 
+
 async def web_api_user(request):
     uid = request.query.get("uid","1275438236818346032").strip() or "1275438236818346032"
     d = get_db()
     u = d.get("users",{}).get(uid,{}) if uid else {}
     all_u = d.get("users",{}).values() if (uid.isdigit() and int(uid) in ADMIN_IDS) else [u]
     vms = [v for ux in all_u for v in ux.get("active_vms",[]) if v.get("exp_ts",0) > time.time()]
-    return web.json_response({"uid":uid,"vm_tickets":u.get("vm_tickets",0),"buff_tickets":u.get("buff_tickets",0),"total_mins":u.get("total_mins",0),"is_admin":(uid.isdigit() and int(uid) in ADMIN_IDS),"vms":vms}, headers={""), "Access-Control-Allow-Origin":"*"})
+    return web.json_response({"uid":uid,"vm_tickets":u.get("vm_tickets",0),"buff_tickets":u.get("buff_tickets",0),"total_mins":u.get("total_mins",0),"is_admin":(uid.isdigit() and int(uid) in ADMIN_IDS),"vms":vms}, headers={"Access-Control-Allow-Origin":"*"})
 
 async def web_api_login(request):
     try: body = await request.json()
