@@ -337,6 +337,7 @@ _intents.message_content = True
 bot = Bot(command_prefix="!", intents=_intents, help_command=None)
 @bot.event
 async def on_ready():
+    if not ai_autonomous_supervisor.is_running(): ai_autonomous_supervisor.start()
     print(f"[CloudBot] Online: {bot.user}")
     await bot.change_presence(activity=discord.Activity(type=discord.ActivityType.watching, name="Cloud Phone • GetKey 6/ngày • Auto-Renew"))
 class OutOfTurnsView(discord.ui.View):
@@ -1309,8 +1310,7 @@ async def web_api_login(request):
 
 async def start_all():
     if not ai_autonomous_supervisor.is_running():
-        ai_autonomous_supervisor.start()
-    app = web.Application()
+        app = web.Application()
     app.router.add_get("/robots.txt", web_robots)
     app.router.add_post("/api/batch-afk", web_api_batch_afk)
     app.router.add_get("/api/user", web_api_user)
