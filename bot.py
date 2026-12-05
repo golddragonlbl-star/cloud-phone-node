@@ -1325,7 +1325,8 @@ async def start_all():
     await runner.setup()
     site = web.TCPSite(runner, "0.0.0.0", WEB_PORT)
     await site.start()
-    await bot.start(os.environ.get("BOT_TOKEN") or os.environ.get("DISCORD_TOKEN") or os.environ.get("TOKEN") or BOT_TOKEN)
+    async with bot:
+        await bot.start(os.environ.get("BOT_TOKEN") or os.environ.get("DISCORD_TOKEN") or os.environ.get("TOKEN") or BOT_TOKEN)
 
 if __name__ == "__main__":
     asyncio.run(start_all())
