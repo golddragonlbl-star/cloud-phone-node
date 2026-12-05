@@ -1,8 +1,17 @@
-<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Hoshimi Miyabi - Cloud Phone</title><style>
-*{box-sizing:border-box}body{margin:0;background:#0f172a;font-family:system-ui,-apple-system,sans-serif;color:#fff}
-.login{max-width:380px;margin:80px auto;background:#1e293b;text-align:center;padding:30px;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
-input{width:100%;padding:12px 14px;margin-bottom:12px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#fff}
-.btn{width:100%;padding:12px;background:#2196f3;color:#fff;border:0;border-radius:10px;font-weight:700;cursor:pointer}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hoshimi Miyabi - Cloud Phone</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0f172a;font-family:system-ui,-apple-system,sans-serif;color:#fff}
+.login{max-width:380px;margin:80px auto;background:#1e293b;text-align:center;padding:30px;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+input{width:100%;padding:12px 14px;margin-bottom:12px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#fff;font-size:14px}
+.btn{width:100%;padding:12px;background:#2196f3;color:#fff;border:0;border-radius:10px;font-weight:700;font-size:15px;cursor:pointer;transition:background .15s}
+.btn:hover{background:#1976d2}
+.btn:active{transform:scale(.99)}
 .hdr{height:44px;background:#1976d2;padding:0 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.15)}
 .grid{padding:10px;display:flex;flex-direction:column;gap:14px}
 .box{background:#000;border:2px solid #2196f3;border-radius:6px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.55)}
@@ -10,7 +19,7 @@ input{width:100%;padding:12px 14px;margin-bottom:12px;border:1px solid #334155;b
 .top-left{display:flex;align-items:center;gap:8px;font-weight:600}
 .top-right{display:flex;align-items:center;gap:2px}
 .hbtn{width:32px;height:32px;background:transparent;border:0;color:#fff;border-radius:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:15px}
-.hbtn:hover{background:rgba(255,255,255,.2)}
+.hbtn:hover{background:rgba(255,255,255,.22)}
 .main{display:flex;background:#000;height:calc(100vh - 96px);min-height:460px;position:relative}
 .stage{flex:1;display:flex;align-items:center;justify-content:center;background:#000;overflow:hidden}
 iframe{width:100%;height:100%;border:0;display:block;transition:all .25s ease}
@@ -18,121 +27,252 @@ iframe.portrait{width:410px;max-width:100%}
 .toolb{width:44px;background:#2196f3;display:flex;flex-direction:column;align-items:center;padding:6px 0 10px;justify-content:space-between;user-select:none;border-left:1px solid rgba(255,255,255,.15);transition:width .2s}
 .toolb.collapsed{width:0;overflow:hidden;padding:0;border:0}
 .tcol{display:flex;flex-direction:column;gap:6px;width:100%;align-items:center}
-.tbtn{width:34px;height:34px;background:transparent;color:#fff;border:0;border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .15s;padding:0}
+.tbtn{width:34px;height:34px;background:transparent;color:#fff;border:0;border-radius:6px;font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .15s;padding:0}
 .tbtn:hover{background:rgba(255,255,255,.22)}
 .tbtn.on{background:#0d47a1;box-shadow:inset 0 0 0 1.5px #bbdefb}
-.tbtn svg{width:19px;height:19px;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#0f172a;color:#38bdf8;border:1px solid #2196f3;padding:8px 18px;border-radius:20px;font-size:13px;font-weight:600;z-index:999;display:none;box-shadow:0 4px 16px rgba(0,0,0,.6)}
 .hid{display:none}
-</style></head><body>
+</style>
+</head>
+<body>
 <div id="toast" class="toast"></div>
 <div id="logBox" class="login">
   <h2 style="color:#64b5f6;margin-top:0">Hoshimi Miyabi</h2>
   <p style="color:#cbd5e1">Đăng nhập bằng Email & Mật khẩu Bot cấp</p>
   <input id="em" placeholder="Nhập Email">
   <input id="pw" type="password" placeholder="Nhập Mật khẩu">
-  <button type="button" class="btn" onclick="doLogin()">Đăng Nhập & Nhận Thiết Bị</button>
-  <p id="err" style="color:#f87171"></p>
+  <button type="button" id="loginBtn" class="btn" onclick="doLogin()">Đăng Nhập & Nhận Thiết Bị</button>
+  <p id="err" style="color:#f87171;min-height:20px;margin-bottom:0"></p>
 </div>
 <div id="appBox" class="hid">
   <div class="hdr">
     <div style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+      <span>🔗</span>
       <span>Hoshimi Miyabi</span>
     </div>
-    <div><span id="uInfo" style="margin-right:12px;font-size:13px"></span><button type="button" onclick="logout()" style="background:#ef4444;color:#fff;border:0;padding:5px 11px;border-radius:6px;cursor:pointer;font-weight:600">Đăng xuất</button></div>
+    <div>
+      <span id="uInfo" style="margin-right:12px;font-size:13px"></span>
+      <button type="button" onclick="logout()" style="background:#ef4444;color:#fff;border:0;padding:5px 11px;border-radius:6px;cursor:pointer;font-weight:600">Đăng xuất</button>
+    </div>
   </div>
   <div class="grid" id="g"></div>
 </div>
 <script>
-const afkTimers={},lastTouchMap={};
-function tip(m){const t=document.getElementById("toast");t.innerText=m;t.style.display="block";clearTimeout(t._tm);t._tm=setTimeout(()=>t.style.display="none",2600);}
-function pingTouch(vid,i){
-  const now=Date.now(),prev=lastTouchMap[vid]||0;lastTouchMap[vid]=now;
-  const el=document.getElementById("st_"+i);
-  if(el){el.innerText="HD 32ms • Đang chơi";}
-  if(now-prev>15000){fetch("/api/vm_action",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({vm_id:vid,action:"touch"})}).catch(()=>{});}
+const afkTimers = {}, lastTouchMap = {};
+
+function tip(m) {
+  const t = document.getElementById("toast");
+  t.innerText = m;
+  t.style.display = "block";
+  clearTimeout(t._tm);
+  t._tm = setTimeout(() => { t.style.display = "none"; }, 2600);
 }
-setInterval(()=>{const now=Date.now();Object.keys(lastTouchMap).forEach((vid,idx)=>{if(now-lastTouchMap[vid]>=600000){const el=document.getElementById("st_"+idx);if(el)el.innerText="HD 32ms • Treo máy >10p (AI Tiết kiệm)";}});},15000);
-function doLogin(){
-  const e=document.getElementById("em").value.trim(),p=document.getElementById("pw").value.trim();
-  if(!e||!p){document.getElementById("err").innerText="Vui lòng nhập đủ Email và Mật khẩu!";return;}
-  auth(e,p,true);
+
+function pingTouch(vid, i) {
+  const now = Date.now();
+  const prev = lastTouchMap[vid] || 0;
+  lastTouchMap[vid] = now;
+  const el = document.getElementById("st_" + i);
+  if (el) el.innerText = "HD 32ms • Đang chơi";
+  if (now - prev > 15000) {
+    fetch("/api/vm_action", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ vm_id: vid, action: "touch" })
+    }).catch(() => {});
+  }
 }
-async function auth(em,pw,e){
-  if(!em||!pw)return;
-  try{
-    const r=await fetch("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:em,pass:pw})});
-    const d=await r.json();
-    if(!d.ok){if(e)document.getElementById("err").innerText=d.msg||"Sai Email hoặc Mật khẩu!";logout();return;}
-    localStorage.setItem("cp_em",em);localStorage.setItem("cp_pw",pw);
+
+setInterval(() => {
+  const now = Date.now();
+  Object.keys(lastTouchMap).forEach((vid, idx) => {
+    if (now - lastTouchMap[vid] >= 600000) {
+      const el = document.getElementById("st_" + idx);
+      if (el) el.innerText = "HD 32ms • Treo máy >10p (AI Tiết kiệm)";
+    }
+  });
+}, 15000);
+
+function doLogin() {
+  const e = document.getElementById("em").value.trim();
+  const p = document.getElementById("pw").value.trim();
+  const errEl = document.getElementById("err");
+  if (!e || !p) {
+    errEl.innerText = "Vui lòng nhập đủ Email và Mật khẩu!";
+    return;
+  }
+  errEl.style.color = "#38bdf8";
+  errEl.innerText = "Đang kết nối máy chủ...";
+  auth(e, p, true);
+}
+
+async function auth(em, pw, isManual) {
+  if (!em || !pw) return;
+  const btn = document.getElementById("loginBtn");
+  const errEl = document.getElementById("err");
+  if (btn && isManual) {
+    btn.disabled = true;
+    btn.innerText = "Đang xác thực...";
+  }
+  try {
+    const r = await fetch("/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: em, pass: pw })
+    });
+    const d = await r.json();
+    if (!d.ok) {
+      if (isManual) {
+        errEl.style.color = "#f87171";
+        errEl.innerText = d.msg || "Sai Email hoặc Mật khẩu!";
+      }
+      logout(false);
+      return;
+    }
+    localStorage.setItem("cp_em", em);
+    localStorage.setItem("cp_pw", pw);
+    errEl.innerText = "";
     document.getElementById("logBox").classList.add("hid");
-    document.getElementById("pw").value="";
+    document.getElementById("pw").value = "";
     document.getElementById("appBox").classList.remove("hid");
-    document.getElementById("uInfo").innerText=em;
-    render(d.vms||[]);
-  }catch(err){if(e)document.getElementById("err").innerText="Lỗi kết nối máy chủ!";}
+    document.getElementById("uInfo").innerText = em;
+    render(d.vms || []);
+  } catch (err) {
+    if (isManual) {
+      errEl.style.color = "#f87171";
+      errEl.innerText = "Không kết nối được máy chủ! Thử lại sau vài giây.";
+    }
+  } finally {
+    if (btn && isManual) {
+      btn.disabled = false;
+      btn.innerText = "Đăng Nhập & Nhận Thiết Bị";
+    }
+  }
 }
-function logout(){
-  localStorage.removeItem("cp_em");localStorage.removeItem("cp_pw");
+
+function logout(clearErr = true) {
+  localStorage.removeItem("cp_em");
+  localStorage.removeItem("cp_pw");
   document.getElementById("logBox").classList.remove("hid");
   document.getElementById("appBox").classList.add("hid");
+  if (clearErr) document.getElementById("err").innerText = "";
 }
-async function act(vid,action,label){
-  tip("⏳ "+label+"...");
-  try{
-    const r=await fetch("/api/vm_action",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({vm_id:vid,action:action})});
-    const d=await r.json();
-    tip("✅ "+(d.msg||label));
-  }catch(e){tip("✅ "+label);}
+
+async function act(vid, action, label) {
+  tip("⏳ " + label + "...");
+  try {
+    const r = await fetch("/api/vm_action", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ vm_id: vid, action: action })
+    });
+    const d = await r.json();
+    tip("✅ " + (d.msg || label));
+  } catch (e) {
+    tip("✅ Đã gửi: " + label);
+  }
 }
-function toggleFull(id){const el=document.getElementById(id);if(!document.fullscreenElement)el.requestFullscreen().catch(()=>{});else document.exitFullscreen();}
-function toggleRot(i){const f=document.getElementById("f_"+i);f.classList.toggle("portrait");tip(f.classList.contains("portrait")?"📱 Màn hình Dọc":"🖥️ Màn hình Ngang");}
-function toggleBar(i){document.getElementById("tb_"+i).classList.toggle("collapsed");}
-function toggleAfk(vid,btn){
-  if(afkTimers[vid]){clearInterval(afkTimers[vid]);delete afkTimers[vid];btn.classList.remove("on");tip("⏹️ Tắt AI giữ sáng chống treo");}
-  else{btn.classList.add("on");tip("⌨️ Bật AI giữ sáng & chống văng game");afkTimers[vid]=setInterval(()=>act(vid,"wake","AI giữ sáng thiết bị"),30000);}
+
+function toggleFull(id) {
+  const el = document.getElementById(id);
+  if (!document.fullscreenElement) el.requestFullscreen().catch(() => {});
+  else document.exitFullscreen();
 }
-function render(vs){
-  const cur=document.getElementById("g").dataset.ids||"";
-  const nxt=vs.map(v=>v.id).join(",");
-  if(cur===nxt&&nxt!=="")return;
-  document.getElementById("g").dataset.ids=nxt;
-  document.getElementById("g").innerHTML=vs.map((v,i)=>`<div class="box" id="box_${i}">
-    <div class="top">
-      <div class="top-left">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-        <span>Hoshimi Miyabi</span>
-        <span style="font-size:12px;opacity:.85">(${v.id})</span>
-      </div>
-      <div style="display:flex;align-items:center;gap:14px">
-        <span id="st_${i}" style="font-size:13px;color:#b9f6ca;font-weight:500">HD 32ms</span>
-        <div class="top-right">
-          <button class="hbtn" title="AI Quét & Diệt Virus" onclick="act('${v.id}','scan_virus','AI Quét & Diệt Virus')">📌</button>
-          <button class="hbtn" title="AI Dọn RAM & Chống Lag" onclick="act('${v.id}','boost','AI Dọn RAM & Chống Lag')">☰</button>
-          <button class="hbtn" title="Thu nhỏ" onclick="tip('Đã thu gọn trạng thái')">—</button>
-          <button class="hbtn" title="Toàn màn hình" onclick="toggleFull('box_${i}')">□</button>
-          <button class="hbtn" title="Làm mới kết nối" onclick="document.getElementById('f_${i}').src='${v.url}';tip('🔄 Đã làm mới kết nối')">✕</button>
-          <button class="hbtn" title="Ẩn/Hiện thanh công cụ" onclick="toggleBar(${i})">≪</button>
+
+function toggleRot(i) {
+  const f = document.getElementById("f_" + i);
+  f.classList.toggle("portrait");
+  tip(f.classList.contains("portrait") ? "📱 Chế độ màn hình Dọc" : "🖥️ Chế độ màn hình Ngang");
+}
+
+function toggleBar(i) {
+  document.getElementById("tb_" + i).classList.toggle("collapsed");
+}
+
+function toggleAfk(vid, btn) {
+  if (afkTimers[vid]) {
+    clearInterval(afkTimers[vid]);
+    delete afkTimers[vid];
+    btn.classList.remove("on");
+    tip("⏹️ Tắt AI giữ sáng chống treo");
+  } else {
+    btn.classList.add("on");
+    tip("⌨️ Bật AI giữ sáng & chống văng game");
+    afkTimers[vid] = setInterval(() => act(vid, "wake", "AI giữ sáng thiết bị"), 30000);
+  }
+}
+
+function reloadFrame(i, url) {
+  document.getElementById("f_" + i).src = url;
+  tip("🔄 Đã làm mới kết nối");
+}
+
+function render(vs) {
+  const g = document.getElementById("g");
+  if (!vs.length) {
+    g.dataset.ids = "";
+    g.innerHTML = '<div style="text-align:center;padding:40px;color:#94a3b8">Tài khoản chưa có thiết bị nào đang hoạt động. Hãy bấm <b>Get Máy</b> trên Discord!</div>';
+    return;
+  }
+  const cur = g.dataset.ids || "";
+  const nxt = vs.map(v => v.id).join(",");
+  if (cur === nxt) return;
+  g.dataset.ids = nxt;
+  g.innerHTML = vs.map((v, i) => `
+    <div class="box" id="box_${i}">
+      <div class="top">
+        <div class="top-left">
+          <span>🔗</span>
+          <span>Hoshimi Miyabi</span>
+          <span style="font-size:12px;opacity:.85">(${v.id})</span>
         </div>
-      </div>
-    </div>
-    <div class="main">
-      <div class="stage" onmousemove="pingTouch('${v.id}',${i})" onmousedown="pingTouch('${v.id}',${i})" ontouchstart="pingTouch('${v.id}',${i})">
-        <iframe id="f_${i}" src="${v.url}" allowfullscreen></iframe>
-      </div>
-      <div class="toolb" id="tb_${i}">
-        <div class="tcol">
-          <button class="tbtn" title="Toàn màn hình" onclick="toggleFull('box_${i}')">
-            <svg viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-          </button>
-          <button class="tbtn" title="AI Quét Virus & Dọn RAM" onclick="act('${v.id}','scan_virus','AI Quét Virus & Dọn RAM');act('${v.id}','boost','AI Dọn RAM')">
-            <svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg>
-          </button>
-          <button class="tbtn" title="AI Giữ Sáng & Chống Văng Game" onclick="toggleAfk('${v.id}',this)">
+        <div style="display:flex;align-items:center;gap:12px">
+          <span id="st_${i}" style="font-size:13px;color:#b9f6ca;font-weight:500">HD 32ms</span>
+          <div class="top-right">
+            <button type="button" class="hbtn" title="AI Quét & Diệt Virus" onclick="act('${v.id}','scan_virus','AI Quét & Diệt Virus')">📌</button>
+            <button type="button" class="hbtn" title="AI Dọn RAM & Chống Lag" onclick="act('${v.id}','boost','AI Dọn RAM & Chống Lag')">☰</button>
+            <button type="button" class="hbtn" title="Thu nhỏ" onclick="tip('Đã thu gọn trạng thái')">—</button>
+            <button type="button" class="hbtn" title="Toàn màn hình" onclick="toggleFull('box_${i}')">□</button>
+            <button type="button" class="hbtn" title="Làm mới kết nối" onclick="reloadFrame(${i},'${v.url}')">✕</button>
+≪
+
+
+
+
+
+
+
+
+
+⤢
+📄
+⌨
+🔊
+🔉
+✂
+⋮
+
+
+△
+○
+□
+
+
+
+
 `).join("");
 }
-const se=localStorage.getItem("cp_em"),sp=localStorage.getItem("cp_pw");
-if(se&&sp)auth(se,sp,false);
-setInterval(()=>{const e=localStorage.getItem("cp_em"),p=localStorage.getItem("cp_pw");if(e&&p)auth(e,p,false);},15000);
+document.addEventListener("keydown", (e) => {
+if (e.key === "Enter" && !document.getElementById("logBox").classList.contains("hid")) {
+doLogin();
+}
+});
+const se = localStorage.getItem("cp_em"), sp = localStorage.getItem("cp_pw");
+if (se && sp) auth(se, sp, false);
+setInterval(() => {
+const e = localStorage.getItem("cp_em"), p = localStorage.getItem("cp_pw");
+if (e && p) auth(e, p, false);
+}, 15000);
+
+
 
