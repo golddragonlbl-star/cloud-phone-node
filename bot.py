@@ -317,7 +317,7 @@ class Bot(commands.Bot):
                 await save_db(d)
         for n_url, n_sec, rd_n, web_n in destroy_jobs:
             try:
-                async with self.http_session.post(f"{n_url}/destroy", params={"rd_name": rd_n, "web_name": web_n}, headers={"x-secret": n_sec}) as _:
+                async with self.http_session.post(f"{n_url}/destroy", params={"rd_name": rd_n, "web_name": web_n}, headers={"x-secret": n_sec}, headers={\"X-API-Key\": os.getenv(\"API_SECRET_KEY\", \"\")}) as _:
                     pass
             except Exception:
                 pass
@@ -400,7 +400,7 @@ class AutoClickConfirmView(discord.ui.View):
         await i.response.defer(ephemeral=True)
         node = next((n for n in NODES if n["id"] == self.vm.get("node_id")), NODES[0])
         try:
-            async with bot.http_session.post(f"{node['url']}/vms/create", params={"rd_name": self.vm["rd_name"], "enable": "true"}, headers={"x-secret": NODE_SECRET}) as resp:
+            async with bot.http_session.post(f"{node['url']}/vms/create", params={"rd_name": self.vm["rd_name"], "enable": "true"}, headers={"x-secret": NODE_SECRET}, headers={\"X-API-Key\": os.getenv(\"API_SECRET_KEY\", \"\")}) as resp:
                 ok = resp.status == 200
         except Exception:
             ok = False
@@ -414,7 +414,7 @@ class AutoClickConfirmView(discord.ui.View):
         await i.response.defer(ephemeral=True)
         node = next((n for n in NODES if n["id"] == self.vm.get("node_id")), NODES[0])
         try:
-            await bot.http_session.post(f"{node['url']}/vms/create", params={"rd_name": self.vm["rd_name"], "enable": "false"}, headers={"x-secret": NODE_SECRET})
+            await bot.http_session.post(f"{node['url']}/vms/create", params={"rd_name": self.vm["rd_name"], "enable": "false"}, headers={"x-secret": NODE_SECRET}, headers={\"X-API-Key\": os.getenv(\"API_SECRET_KEY\", \"\")})
         except Exception:
             pass
         await i.edit_original_response(embed=discord.Embed(title="🛑 ĐÃ TẮT AUTO-CLICK", description=f"Đã dừng tự động chạm màn hình trên máy **{self.vm['id']}**.", color=0x64748B), view=None)
@@ -523,7 +523,7 @@ class CreateView(discord.ui.View):
             node = await pick_best_node()
             if not node:
                 return await i.edit_original_response(embed=discord.Embed(title="SERVER ĐANG ĐẦY TẢI", description="Tất cả máy chủ đều đang đầy slot hoặc bảo trì. Lượt chưa bị trừ!", color=0xEF4444))
-            async with bot.http_session.post(f"{node['url'].rstrip('/')}/provision", params={"user_id": str(i.user.id), "tier": svc}, headers={"x-secret": node["secret"]}, timeout=35) as r:
+            async with bot.http_session.post(f"{node['url'].rstrip('/', headers={\"X-API-Key\": os.getenv(\"API_SECRET_KEY\", \"\")})}/provision", params={"user_id": str(i.user.id), "tier": svc}, headers={"x-secret": node["secret"]}, timeout=35) as r:
                 if r.status != 200:
                     err = await r.text()
                     return await i.edit_original_response(embed=discord.Embed(title="LỖI KHỞI TẠO MÁY", description=f"{err}\nLượt chưa bị trừ!", color=0xEF4444))
@@ -827,7 +827,7 @@ async def ai_autonomous_supervisor():
                         node = next((n for n in get_all_nodes(d) if n["name"] == vm.get("node_name")), None)
                         if node:
                             try:
-                                await bot.http_session.post(f"{node['url']}/destroy", params={"rd_name": vm["rd_name"], "web_name": vm.get("web_name", "")}, headers={"x-secret": node.get("secret", NODE_SECRET)})
+                                await bot.http_session.post(f"{node['url']}/destroy", params={"rd_name": vm["rd_name"], "web_name": vm.get("web_name", "", headers={\"X-API-Key\": os.getenv(\"API_SECRET_KEY\", \"\")})}, headers={"x-secret": node.get("secret", NODE_SECRET)})
                             except Exception:
                                 pass
                     else:
