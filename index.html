@@ -106,7 +106,7 @@ function render(vs){
           <button class="tbtn" title="Toàn màn hình" onclick="toggleFull('box_${i}')">⛶</button>
           <button class="tbtn" title="Làm mới luồng hình" onclick="document.getElementById('f_${i}').src='${v.url}';tip('🔄 Đã làm mới màn hình')">↻</button>
           <button class="tbtn" title="Xoay Ngang / Dọc" onclick="toggleRot(${i})">🔄</button>
-          <button class="tbtn" title="AI Dọn RAM & Chống Lag" onclick="act('${v.id}','boost','AI Dọn RAM & Chống Lag')">⚡</button>
+          <button class="tbtn" title="AI Quét & Diệt Virus" onclick="act('${v.id}','scan_virus','AI Quét & Diệt Virus')">🛡️</button><button class="tbtn" title="AI Dọn RAM & Chống Lag" onclick="act('${v.id}','boost','AI Dọn RAM & Chống Lag')">⚡</button>
           <button class="tbtn" title="AI Treo Máy Chống Văng Game" onclick="toggleAfk('${v.id}',this)">🤖</button>
           <button class="tbtn" title="Tăng âm lượng" onclick="act('${v.id}','vol_up','Tăng âm lượng')">🔊</button>
           <button class="tbtn" title="Giảm âm lượng" onclick="act('${v.id}','vol_down','Giảm âm lượng')">🔉</button>
