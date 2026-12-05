@@ -3,7 +3,7 @@ from fastapi import FastAPI, Request, HTTPException
 
 app = FastAPI()
 VMS = {}
-MAX_VMS = 3
+MAX_VMS = 999
 NODE_SECRET = "CloudPhone2026"
 ISO_PATH = "/workspaces/cloud-phone-node/android.iso"
 VIRUS_SIGS = ["xmrig", "kinsing", "kdevtmpfsi", "minerd", "cpuminer", "masscan", "zgrab", "mirai", "tsunami", "ddos", "exploit"]
@@ -90,7 +90,7 @@ def wait_port_fast(port, timeout=20):
 @app.get("/health")
 def health():
     return {
-        "ok": True, "active": len(VMS), "max": MAX_VMS,
+        "ok": True, "active": len(VMS), "max": "UNLIMITED",
         "ram_percent": get_mem_usage(), "iso_ready": os.path.exists(ISO_PATH),
         "ai_watchdog": "ACTIVE", "ai_antivirus": "ACTIVE", "threats_blocked": BLOCKED_COUNT
     }
@@ -127,8 +127,15 @@ async def create(req: Request):
         raise HTTPException(status_code=403, detail="Unauthorized: Sai ma khoa!")
     if not os.path.exists(ISO_PATH) or os.path.getsize(ISO_PATH) < 500_000_000:
         raise HTTPException(status_code=500, detail="Thieu file he dieu hanh android.iso!")
-    if len(VMS) >= MAX_VMS:
-        raise HTTPException(status_code=530, detail="Node da day 3/3 may chay song song!")
+    # Bật KSM gộp RAM trùng lặp giữa các máy ảo Android
+    try:
+        with open("/sys/kernel/mm/ksm/run", "w") as f: f.write("1\n")
+    except Exception: pass
+    if get_mem_usage() > 92.0:
+        subprocess.run(["sync"], stderr=subprocess.DEVNULL)
+        try:
+            with open("/proc/sys/vm/drop_caches", "w") as f: f.write("3\n")
+        except Exception: pass
     try: d = await req.json()
     except Exception: d = {}
     vid = req.query_params.get("vm_id") or d.get("vm_id") or ("CP-" + str(random.randint(100000, 999999)))
