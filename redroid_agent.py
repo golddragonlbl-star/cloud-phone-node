@@ -1,4 +1,4 @@
-import os, random, subprocess, time, threading, re, socket
+import os, random, subprocess, time, threading, re, socket, shutil
 from fastapi import FastAPI, Request, HTTPException
 
 app = FastAPI()
@@ -7,10 +7,21 @@ MAX_VMS = 3
 NODE_SECRET = "CloudPhone2026"
 ISO_PATH = "/workspaces/cloud-phone-node/android.iso"
 
-def cleanup_loop():
+def get_mem_usage():
+    try:
+        with open("/proc/meminfo") as f:
+            info = dict((line.split(":")[0], int(line.split(":")[1].strip().split()[0])) for line in f if ":" in line)
+        total = info.get("MemTotal", 1)
+        avail = info.get("MemAvailable", total)
+        return round((1 - avail / total) * 100, 1)
+    except Exception:
+        return 0.0
+
+def ai_watchdog_loop():
     while True:
         time.sleep(15)
         now = time.time()
+        # 1. Thu hồi máy hết hạn & dọn tunnel treo
         for k, info in list(VMS.items()):
             if info["exp"] <= now:
                 subprocess.run(["docker", "rm", "-f", k], stderr=subprocess.DEVNULL)
@@ -18,8 +29,22 @@ def cleanup_loop():
                     try: info["cf"].terminate()
                     except Exception: pass
                 VMS.pop(k, None)
+        # 2. Quét container rd_ mồ côi nằm ngoài bộ nhớ quản lý
+        out = subprocess.getoutput("docker ps -a --filter name=rd_ --format {{.Names}}")
+        for cname in out.splitlines():
+            cname = cname.strip()
+            if cname and cname not in VMS:
+                subprocess.run(["docker", "rm", "-f", cname], stderr=subprocess.DEVNULL)
+        # 3. Xả bộ nhớ đệm chống tràn RAM gây văng game
+        if get_mem_usage() > 78.0:
+            subprocess.run(["sync"], stderr=subprocess.DEVNULL)
+            try:
+                with open("/proc/sys/vm/drop_caches", "w") as f:
+                    f.write("3\n")
+            except Exception:
+                pass
 
-threading.Thread(target=cleanup_loop, daemon=True).start()
+threading.Thread(target=ai_watchdog_loop, daemon=True).start()
 
 def wait_port_fast(port, timeout=20):
     deadline = time.time() + timeout
@@ -38,9 +63,24 @@ def health():
         "ok": True,
         "active": len(VMS),
         "max": MAX_VMS,
+        "ram_percent": get_mem_usage(),
         "iso_ready": os.path.exists(ISO_PATH),
-        "secured": True
+        "ai_watchdog": "ACTIVE"
     }
+
+@app.post("/optimize")
+def optimize(req: Request):
+    sec = req.headers.get("x-secret") or req.headers.get("X-API-Key") or ""
+    if NODE_SECRET and sec != NODE_SECRET:
+        raise HTTPException(status_code=403, detail="Unauthorized: Sai ma khoa!")
+    subprocess.run(["docker", "container", "prune", "-f"], stderr=subprocess.DEVNULL)
+    subprocess.run(["sync"], stderr=subprocess.DEVNULL)
+    try:
+        with open("/proc/sys/vm/drop_caches", "w") as f:
+            f.write("3\n")
+    except Exception:
+        pass
+    return {"ok": True, "cleaned": True, "ram_percent": get_mem_usage(), "active_vms": len(VMS)}
 
 @app.post("/provision")
 @app.post("/vms/create")
@@ -67,10 +107,11 @@ async def create(req: Request):
         "--privileged", "--device", "/dev/kvm",
         "-p", f"127.0.0.1:{port}:8006",
         "-v", f"{ISO_PATH}:/boot.iso:ro",
-        "-e", "RAM_SIZE=2G",
+        "-e", "RAM_SIZE=3G",
         "-e", "CPU_CORES=2",
-        "-e", "DISK_SIZE=6G",
+        "-e", "DISK_SIZE=8G",
         "-e", "VGA=std",
+        "-e", "ARGUMENTS=-cpu host",
         "qemux/qemu"
     ], check=True)
 
@@ -113,3 +154,23 @@ async def create(req: Request):
         "web_url": web_url,
         "url": web_url
     }
+
+
+@app.post("/action/{vm_id}")
+async def vm_action(vm_id: str, req: Request):
+    try: d = await req.json()
+    except Exception: d = {}
+    act = d.get("action", "")
+    rd_name = "rd_" + vm_id.replace("-", "_")
+    if act == "boost":
+        subprocess.run(["docker", "container", "prune", "-f"], stderr=subprocess.DEVNULL)
+        subprocess.run(["sync"], stderr=subprocess.DEVNULL)
+        try:
+            with open("/proc/sys/vm/drop_caches", "w") as f: f.write("3\n")
+        except Exception: pass
+        return {"ok": True, "msg": f"AI da don RAM! Muc RAM hien tai: {get_mem_usage()}%"}
+    key_map = {"back": "KEYCODE_BACK", "home": "KEYCODE_HOME", "recents": "KEYCODE_APP_SWITCH", "vol_up": "KEYCODE_VOLUME_UP", "vol_down": "KEYCODE_VOLUME_DOWN", "wake": "KEYCODE_WAKEUP"}
+    if act in key_map:
+        subprocess.Popen(["docker", "exec", rd_name, "adb", "shell", "input", "keyevent", key_map[act]], stderr=subprocess.DEVNULL)
+        return {"ok": True, "msg": f"Da gui lenh {act}"}
+    return {"ok": True, "msg": "Da thuc thi"}
