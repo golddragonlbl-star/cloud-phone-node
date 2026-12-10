@@ -1,3 +1,5 @@
+import os, time, traceback
+VMS = globals().get("VMS", {})
 from proxy_pool_manager import get_next_proxy, apply_proxy_to_container_bg
 import os, random, subprocess, time, threading, re, socket, shutil
 from fastapi import FastAPI, Request, HTTPException
@@ -168,6 +170,22 @@ async def vm_action(vm_id: str, req: Request):
     return {"ok": True, "msg": "Da thuc thi"}
     
 @app.post("/provision")
+async def create_provision_safe(req: Request):
+    try:
+        if os.environ.get("GENYMOTION_API_TOKEN", "").strip():
+            gm = genymotion_create_instance(f"PKCloud-{int(time.time())}")
+            if not gm.get("ok"):
+                raise HTTPException(status_code=500, detail=gm.get("detail", "Lỗi Genymotion SaaS"))
+            vid = gm["instance_uuid"]
+            VMS[vid] = {"exp": time.time() + 3600, "device": gm.get("device")}
+            return {"ok": True, "vm_id": vid, "id": vid, "rd_name": vid, "web_url": f"https://geny.io{vid}"}
+        raise HTTPException(status_code=500, detail="Chua tim thay GENYMOTION_API_TOKEN tren Render!")
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Node Err: {type(e).__name__}: {str(e)[:150]}")
+
+
 @app.post("/vms/create")
 async def create(req: Request):
     sec = req.headers.get("x-secret") or req.headers.get("X-API-Key") or ""
