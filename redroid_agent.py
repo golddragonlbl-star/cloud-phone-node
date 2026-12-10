@@ -116,6 +116,26 @@ def health():
         "ai_watchdog": "ACTIVE", "ai_antivirus": "ACTIVE", "threats_blocked": BLOCKED_COUNT
     }
 
+
+def genymotion_create_instance(name: str = "PKCloud-S24"):
+    import json, os, subprocess, sys
+    token = os.environ.get("GENYMOTION_API_TOKEN", "").strip()
+    if not token:
+        return {"ok": False, "detail": "Chua cau hinh GENYMOTION_API_TOKEN tren Render"}
+    try:
+        cmd = [sys.executable, "-m", "gmsaas"]
+        subprocess.run(cmd + ["auth", "token", token], check=True, capture_output=True, text=True)
+        raw = subprocess.check_output(cmd + ["recipes", "list", "-q"], text=True, stderr=subprocess.STDOUT)
+        recipes = json.loads(raw) if raw.strip().startswith("[") else []
+        if not recipes:
+            return {"ok": False, "detail": "Tai khoan Genymotion chua duoc duyet goi dung thu hoac chua co Recipe!"}
+        target = next((r for r in recipes if "samsung" in str(r).lower() or "galaxy" in str(r).lower()), recipes[0])
+        out = subprocess.check_output(cmd + ["instances", "start", target["uuid"], name, "--max-run-duration", "3600"], text=True, stderr=subprocess.STDOUT)
+        return {"ok": True, "instance_uuid": out.strip(), "device": target.get("name", "Genymotion Cloud")}
+    except Exception as e:
+        err = getattr(e, "output", None) or getattr(e, "stderr", None) or str(e)
+        return {"ok": False, "detail": f"Genymotion SaaS: {str(err).strip()[:180]}"}
+
 @app.post("/action/{vm_id}")
 async def vm_action(vm_id: str, req: Request):
     try: d = await req.json()
