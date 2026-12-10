@@ -119,24 +119,22 @@ def health():
     }
 
 
-def genymotion_create_instance(name: str = "PKCloud-S24"):
-    import json, os, subprocess, sys
-    token = os.environ.get("GENYMOTION_API_TOKEN", "").strip()
-    if not token:
-        return {"ok": False, "detail": "Chua cau hinh GENYMOTION_API_TOKEN tren Render"}
+def genymotion_create_instance(name="PKCloud-S24"):
+    import os, requests
+    tk=os.environ.get("GENYMOTION_API_TOKEN","").strip()
+    if not tk: return {"ok":False,"detail":"Thieu GENYMOTION_API_TOKEN"}
+    h={"x-api-token":tk,"Authorization":f"Bearer {tk}","Accept":"application/json"}
     try:
-        cmd = [sys.executable, "-m", "gmsaas"]
-        subprocess.run(cmd + ["auth", "token", token], check=True, capture_output=True, text=True)
-        raw = subprocess.check_output(cmd + ["recipes", "list", "-q"], text=True, stderr=subprocess.STDOUT)
-        recipes = json.loads(raw) if raw.strip().startswith("[") else []
-        if not recipes:
-            return {"ok": False, "detail": "Tai khoan Genymotion chua duoc duyet goi dung thu hoac chua co Recipe!"}
-        target = next((r for r in recipes if "samsung" in str(r).lower() or "galaxy" in str(r).lower()), recipes[0])
-        out = subprocess.check_output(cmd + ["instances", "start", target["uuid"], name, "--max-run-duration", "3600"], text=True, stderr=subprocess.STDOUT)
-        return {"ok": True, "instance_uuid": out.strip(), "device": target.get("name", "Genymotion Cloud")}
-    except Exception as e:
-        err = getattr(e, "output", None) or getattr(e, "stderr", None) or str(e)
-        return {"ok": False, "detail": f"Genymotion SaaS: {str(err).strip()[:180]}"}
+        r=requests.get("https://geny.io",headers=h,timeout=15)
+        if r.status_code>=400: return {"ok":False,"detail":f"Genymotion API ({r.status_code}): {r.text[:160]}"}
+        data=r.json(); items=data if isinstance(data,list) else data.get("results",data.get("items",[]))
+        if not items: return {"ok":False,"detail":"Tai khoan Genymotion chua duoc duyet dung thu hoac chua co thiet bi"}
+        t=next((x for x in items if "samsung" in str(x).lower() or "galaxy" in str(x).lower()),items[0])
+        r2=requests.post("https://geny.io",headers=h,json={"recipe_uuid":t["uuid"],"name":name},timeout=20)
+        if r2.status_code>=400: return {"ok":False,"detail":f"Tao may that bai ({r2.status_code}): {r2.text[:160]}"}
+        res=r2.json(); uid=res.get("uuid") or res.get("id") or "gm-ok"
+        return {"ok":True,"instance_uuid":uid,"device":t.get("name","Genymotion Cloud")}
+    except Exception as ex: return {"ok":False,"detail":f"Genymotion Err: {str(ex)[:160]}"}
 
 @app.post("/action/{vm_id}")
 async def vm_action(vm_id: str, req: Request):
