@@ -123,15 +123,15 @@ def genymotion_create_instance(name="PKCloud-S24"):
     import os, requests
     tk=os.environ.get("GENYMOTION_API_TOKEN","").strip()
     if not tk: return {"ok":False,"detail":"Thieu GENYMOTION_API_TOKEN"}
-    h={"x-api-token":tk,"Authorization":f"Bearer {tk}","Accept":"application/json"}
+    h={"x-api-token":tk,"Content-Type":"application/json","Accept":"application/json"}
     try:
         r=requests.get("https://geny.io",headers=h,timeout=15)
         if r.status_code>=400: return {"ok":False,"detail":f"Genymotion API ({r.status_code}): {r.text[:160]}"}
         data=r.json(); items=data if isinstance(data,list) else data.get("results",data.get("items",[]))
         if not items: return {"ok":False,"detail":"Tai khoan Genymotion chua duoc duyet dung thu hoac chua co thiet bi"}
         t=next((x for x in items if "samsung" in str(x).lower() or "galaxy" in str(x).lower()),items[0])
-        r2=requests.post("https://geny.io",headers=h,json={"recipe_uuid":t["uuid"],"name":name},timeout=20)
-        if r2.status_code>=400: return {"ok":False,"detail":f"Tao may that bai ({r2.status_code}): {r2.text[:160]}"}
+        r2=requests.post("https://api.geny.io/cloud/v1/instances",headers=h,json={"recipe_uuid":t["uuid"],"name":name,"max_run_duration":3600},timeout=20)
+        if r2.status_code>=400: return {"ok":False,"detail":f"Tao may ({r2.status_code}): {r2.text[:160]}"}
         res=r2.json(); uid=res.get("uuid") or res.get("id") or "gm-ok"
         return {"ok":True,"instance_uuid":uid,"device":t.get("name","Genymotion Cloud")}
     except Exception as ex: return {"ok":False,"detail":f"Genymotion Err: {str(ex)[:160]}"}
