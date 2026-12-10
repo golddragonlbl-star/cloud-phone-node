@@ -1,0 +1,6 @@
+discord.py
+aiohttp
+fastapi
+uvicorn
+requests
+python-dotenv

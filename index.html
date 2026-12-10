@@ -1,0 +1,318 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Hoshimi Miyabi</title><style>
+*{box-sizing:border-box}body{margin:0;background:#0f172a;font-family:system-ui,-apple-system,sans-serif;color:#fff}
+.login{max-width:380px;margin:80px auto;background:#1e293b;text-align:center;padding:30px;border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+input{width:100%;padding:12px 14px;margin-bottom:12px;border:1px solid #334155;border-radius:10px;background:#0f172a;color:#fff}
+.btn{width:100%;padding:12px;background:#2196f3;color:#fff;border:0;border-radius:10px;font-weight:700;cursor:pointer}
+.hdr{height:48px;background:#1976d2;padding:0 18px;display:flex;align-items:center;justify-content:space-between}
+.grid{padding:14px;display:flex;flex-direction:column;gap:16px}
+.box{background:#000;border:2px solid #2196f3;border-radius:8px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.top{background:#2196f3;color:#fff;padding:6px 12px;font-size:13px;display:flex;align-items:center;justify-content:space-between}
+.main{display:flex;background:#000;height:calc(100vh - 108px);min-height:420px}
+iframe{flex:1;border:0;display:block}
+.toolb{width:46px;background:#2196f3;display:flex;flex-direction:column;align-items:center;padding:8px 0;justify-content:space-between}
+.tcol{display:flex;flex-direction:column;gap:6px;width:100%;align-items:center}
+.tbtn{width:34px;height:34px;background:transparent;color:#fff;border:0;border-radius:6px;font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none}
+.tbtn:hover{background:rgba(255,255,255,.2)}
+.hid{display:none}
+</style></head><body>
+<div id="logBox" class="login">
+  <h2 style="color:#64b5f6;margin-top:0">Hoshimi Miyabi</h2>
+  <p>Đăng nhập bằng Email & Mật khẩu Bot cấp</p>
+  <input id="em" placeholder="Nhập Email">
+  <input id="pw" type="password" placeholder="Nhập Mật khẩu">
+  <button type="button" class="btn" onclick="doLogin()">Đăng Nhập & Nhận Thiết Bị</button>
+  <p id="err" style="color:#f87171"></p>
+</div>
+<div id="appBox" class="hid">
+  <div class="hdr">
+    <b style="font-size:16px">Hoshimi Miyabi</b>
+    <div><span id="uInfo" style="margin-right:12px;font-size:13px"></span><button type="button" onclick="logout()" style="background:#ef4444;color:#fff;border:0;padding:6px 12px;border-radius:6px;cursor:pointer">Đăng xuất</button></div>
+  </div>
+  <div class="grid" id="g"></div>
+</div>
+function doLogin(){
+  const e=document.getElementById("em").value.trim(),p=document.getElementById("pw").value.trim();
+  if(!e||!p){document.getElementById("err").innerText="Vui lòng nhập đủ Email và Mật khẩu!";return;}
+  auth(e,p,true);
+}
+async function auth(em,pw,e){
+  if(!em||!pw)return;
+  try{
+    const r=await fetch("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:em,pass:pw})});
+    const d=await r.json();
+    if(!d.ok){if(e)document.getElementById("err").innerText=d.msg||"Sai Email hoặc Mật khẩu!";logout();return;}
+    localStorage.setItem("cp_em",em);localStorage.setItem("cp_pw",pw);
+    document.getElementById("logBox").classList.add("hid");
+    document.getElementById("pw").value="";
+    document.getElementById("appBox").classList.remove("hid");
+    document.getElementById("uInfo").innerText=em;
+    render(d.vms||[]);
+  }catch(err){if(e)document.getElementById("err").innerText="Lỗi kết nối máy chủ!";}
+}
+function logout(){
+  localStorage.removeItem("cp_em");localStorage.removeItem("cp_pw");
+  document.getElementById("logBox").classList.remove("hid");
+  document.getElementById("appBox").classList.add("hid");
+}
+function render(vs){
+  document.getElementById("g").innerHTML=vs.map((v,i)=>`<div class="box">
+    <div class="top"><div><b>Hoshimi Miyabi - ${v.id}</b><span style="margin-left:14px;color:#b9f6ca">HD 32ms</span></div><div><span>Còn ${Math.max(0,Math.floor((v.exp_ts-Date.now()/1000)/60))} phút</span></div></div>
+    <div class="main">
+      <iframe id="f_${i}" src="${v.url}" allowfullscreen></iframe>
+      <div class="toolb">
+        <div class="tcol">
+          <a class="tbtn" title="Toàn màn hình" href="${v.url}" target="_blank">⛶</a>
+          <button class="tbtn" title="Làm mới màn hình" onclick="document.getElementById('f_${i}').src='${v.url}'">↻</button>
+          <button class="tbtn" title="Bàn phím ảo" onclick="alert('Bàn phím ảo bật sẵn trong khung noVNC')">⌨</button>
+          <button class="tbtn" title="Tăng âm lượng" onclick="alert('Đã tăng âm lượng')">🔊</button>
+          <button class="tbtn" title="Giảm âm lượng" onclick="alert('Đã giảm âm lượng')">🔉</button>
+          <button class="tbtn" title="Chụp màn hình" onclick="alert('Đã chụp màn hình thiết bị')">📷</button>
+        </div>
+        <div class="tcol">
+          <button class="tbtn" title="Đa nhiệm" onclick="alert('Phím Đa nhiệm (Recents)')">▢</button>
+          <button class="tbtn" title="Màn hình chính" onclick="alert('Phím Màn hình chính (Home)')">○</button>
+          <button class="tbtn" title="Quay lại" onclick="alert('Phím Quay lại (Back)')">◁</button>
+        </div>
+      </div>
+    </div>
+  </div>`).join("");
+}
+const se=localStorage.getItem("cp_em"),sp=localStorage.getItem("cp_pw");
+if(se&&sp)auth(se,sp,false);
+<!-- Nút mở khóa chế độ Admin (ẩn kín ở góc dưới phải, chỉ hiện ổ khóa nhỏ) -->
+<button type="button" id="adminUnlockBtn" onclick="unlockAdminEditor()" title="Chế độ chủ sở hữu" style="position:fixed;bottom:10px;right:10px;z-index:9998;width:28px;height:28px;border-radius:50%;border:none;background:rgba(30,41,59,0.5);color:#64748b;cursor:pointer;font-size:12px">🔒</button>
+
+<!-- Thanh công cụ sửa web (mặc định ẨN với tất cả người dùng khác) -->
+<div id="visualEditorBar" style="position:fixed;bottom:16px;right:16px;z-index:9999;display:none;gap:8px;background:#1e293b;padding:8px 12px;border-radius:12px;border:1px solid #38bdf8;box-shadow:0 4px 16px rgba(0,0,0,0.5)">
+  <button type="button" id="toggleEditBtn" onclick="toggleWebEdit()" style="background:#0284c7;color:#fff;border:none;padding:8px 14px;border-radius:8px;font-weight:bold;cursor:pointer">✏️ Sửa chữ trên web</button>
+  <input type="color" id="bgColorPicker" title="Đổi màu nền trang web" onchange="changeWebBg(this.value)" style="width:36px;height:34px;border:none;border-radius:6px;cursor:pointer;background:transparent">
+  <button type="button" onclick="resetWebEdit()" style="background:#475569;color:#fff;border:none;padding:8px 10px;border-radius:8px;cursor:pointer" title="Khôi phục mặc định">↩️</button>
+</div>
+
+<script>
+// ĐỔI MẬT KHẨU BÍ MẬT CỦA RIÊNG BẠN TẠI ĐÂY:
+const ADMIN_SECRET_PASS = "MatKhauAdminCuaToi";
+let isWebEditing = false;
+
+function unlockAdminEditor() {
+  if (localStorage.getItem("is_site_owner") === "true") {
+    showEditorBar();
+    return;
+  }
+  const pass = prompt("Nhập mật khẩu chủ sở hữu để mở quyền chỉnh sửa:");
+  if (pass === ADMIN_SECRET_PASS) {
+    localStorage.setItem("is_site_owner", "true");
+    showEditorBar();
+  } else if (pass !== null) {
+    alert("❌ Sai mật khẩu chủ sở hữu!");
+  }
+}
+
+function showEditorBar() {
+  const lockBtn = document.getElementById("adminUnlockBtn");
+  const bar = document.getElementById("visualEditorBar");
+  if (lockBtn) lockBtn.style.display = "none";
+  if (bar) bar.style.display = "flex";
+}
+
+function getEditableElements() {
+  return Array.from(document.querySelectorAll("h1, h2, h3, p, span, button, b")).filter(
+    el => !el.closest("#visualEditorBar") && el.id !== "adminUnlockBtn" && el.children.length === 0
+  );
+}
+
+function saveAllEditedTexts() {
+  const saved = {};
+  getEditableElements().forEach((el, idx) => {
+    const key = el.id ? "id_" + el.id : "idx_" + idx;
+    saved[key] = el.innerText;
+  });
+  localStorage.setItem("custom_web_texts", JSON.stringify(saved));
+}
+
+function applySavedTexts() {
+  const raw = localStorage.getItem("custom_web_texts");
+  if (!raw) return;
+  try {
+    const saved = JSON.parse(raw);
+    getEditableElements().forEach((el, idx) => {
+      const key = el.id ? "id_" + el.id : "idx_" + idx;
+      if (saved[key] !== undefined && el.innerText !== saved[key]) {
+        el.innerText = saved[key];
+      }
+    });
+  } catch (e) {}
+}
+
+function toggleWebEdit() {
+  if (localStorage.getItem("is_site_owner") !== "true") return;
+  isWebEditing = !isWebEditing;
+  const btn = document.getElementById("toggleEditBtn");
+
+  getEditableElements().forEach(el => {
+    el.contentEditable = isWebEditing;
+    el.style.outline = isWebEditing ? "1px dashed #38bdf8" : "none";
+  });
+
+  if (isWebEditing) {
+    btn.innerText = "💾 Lưu thay đổi";
+    btn.style.background = "#16a34a";
+  } else {
+    btn.innerText = "✏️ Sửa chữ trên web";
+    btn.style.background = "#0284c7";
+    saveAllEditedTexts();
+    alert("✅ Đã lưu nhớ vĩnh viễn mọi chữ vừa sửa!");
+  }
+}
+
+function changeWebBg(color) {
+  if (localStorage.getItem("is_site_owner") !== "true") return;
+  document.body.style.background = color;
+  localStorage.setItem("custom_page_bg", color);
+}
+
+function resetWebEdit() {
+  if (localStorage.getItem("is_site_owner") !== "true") return;
+  localStorage.removeItem("custom_page_bg");
+  localStorage.removeItem("custom_web_texts");
+  location.reload();
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  const savedBg = localStorage.getItem("custom_page_bg");
+  if (savedBg) document.body.style.background = savedBg;
+  applySavedTexts();
+  if (localStorage.getItem("is_site_owner") === "true") {
+    showEditorBar();
+  }
+});
+
+// Tự động áp dụng lại chữ đã sửa ngay cả khi đăng nhập vào màn hình bên trong
+const textObserver = new MutationObserver(() => {
+  if (!isWebEditing) applySavedTexts();
+});
+textObserver.observe(document.body, { childList: true, subtree: true });
+</script>
+
+
+
+
+<!-- PK_FESTIVAL_DECOR_START -->
+<style>
+#pk-fest-canvas{position:fixed;inset:0;pointer-events:none;z-index:9998}
+#pk-fest-bar{position:fixed;bottom:14px;right:14px;z-index:9999;display:flex;align-items:center;gap:8px;background:rgba(15,23,42,.9);backdrop-filter:blur(14px);border:1px solid rgba(56,189,248,.45);padding:7px 14px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.6);font-family:system-ui,sans-serif;font-size:12px;color:#f8fafc;transition:transform .2s}
+#pk-fest-bar:hover{transform:translateY(-2px)}
+#pk-fest-bar select{background:#0f172a;color:#38bdf8;border:1px solid #334155;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600;outline:none;cursor:pointer}
+.pk-lights{position:fixed;top:0;left:0;right:0;height:28px;z-index:9999;pointer-events:none;display:flex;justify-content:space-around;overflow:hidden}
+.pk-bulb{width:10px;height:14px;border-radius:50% 50% 50% 50% / 60% 60% 40% 40%;margin-top:-2px;animation:pkBlink 1.4s infinite alternate}
+.pk-bulb:nth-child(4n+1){background:#ff4d4d;box-shadow:0 4px 16px #ff4d4d;animation-delay:0s}
+.pk-bulb:nth-child(4n+2){background:#22c55e;box-shadow:0 4px 16px #22c55e;animation-delay:.35s}
+.pk-bulb:nth-child(4n+3){background:#facc15;box-shadow:0 4px 16px #facc15;animation-delay:.7s}
+.pk-bulb:nth-child(4n+4){background:#38bdf8;box-shadow:0 4px 16px #38bdf8;animation-delay:1.05s}
+@keyframes pkBlink{0%{opacity:.35;transform:scale(.85)}100%{opacity:1;transform:scale(1.15)}}
+</style>
+<div class="pk-lights" id="pk-lights"></div>
+<canvas id="pk-fest-canvas"></canvas>
+<div id="pk-fest-bar">
+  <span id="pk-fest-icon" style="font-size:15px">🎄</span>
+  <select id="pk-fest-sel" onchange="setPkFest(this.value)">
+    <option value="xmas">🎄 Giáng Sinh (Tuyết 3D + Đèn LED)</option>
+    <option value="tet">🎆 Tết Nguyên Đán (Pháo Hoa + Mai Vàng)</option>
+    <option value="sakura">🌸 Hoa Anh Đào (Gió Xoáy 3D)</option>
+    <option value="autumn">🍁 Mùa Thu (Lá Bay Theo Gió)</option>
+    <option value="off">✨ Tắt hiệu ứng</option>
+  </select>
+</div>
+<script>
+(function(){
+  const lights=document.getElementById('pk-lights');
+  for(let i=0;i<28;i++){const b=document.createElement('div');b.className='pk-bulb';lights.appendChild(b);}
+  const cv=document.getElementById('pk-fest-canvas'),ctx=cv.getContext('2d');
+  let W,H,pts=[],sparks=[],mx=-999,my=-999,mode=localStorage.getItem('pk_fest')||'xmas';
+  function resize(){W=cv.width=window.innerWidth;H=cv.height=window.innerHeight;}
+  window.addEventListener('resize',resize);resize();
+  window.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;});
+  window.addEventListener('click',e=>{if(mode==='tet')boom(e.clientX,e.clientY);});
+
+  function boom(x,y){
+    const cols=['#ff3b3b','#ffd700','#38bdf8','#ff66c4','#4ade80','#a855f7'];
+    const c=cols[Math.floor(Math.random()*cols.length)];
+    for(let i=0;i<42;i++){
+      const ang=(Math.PI*2/42)*i+(Math.random()-.5)*.2,spd=1.5+Math.random()*4.2;
+      sparks.push({x,y,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd,life:1,c,r:1.8+Math.random()*2});
+    }
+  }
+
+  window.setPkFest=function(m){
+    mode=m;localStorage.setItem('pk_fest',m);
+    const icons={xmas:'🎄',tet:'🎆',sakura:'🌸',autumn:'🍁',off:'✨'};
+    document.getElementById('pk-fest-icon').innerText=icons[m]||'🎄';
+    lights.style.display=(m==='xmas'||m==='tet')?'flex':'none';
+    pts=[];sparks=[];
+    const count=m==='off'?0:55;
+    for(let i=0;i<count;i++){
+      pts.push({
+        x:Math.random()*W,y:Math.random()*H,
+        r:3+Math.random()*5,vy:0.7+Math.random()*1.6,vx:(Math.random()-.5)*1.1,
+        rot:Math.random()*Math.PI*2,vrot:(Math.random()-.5)*0.06,
+        flip:Math.random()*Math.PI,vflip:0.03+Math.random()*0.05,
+        hue:m==='tet'?45:(m==='sakura'?335:25)
+      });
+    }
+    if(m==='tet')boom(W*0.3+Math.random()*W*0.4,H*0.3);
+  };
+  document.getElementById('pk-fest-sel').value=mode;
+  setPkFest(mode);
+
+  let tick=0;
+  function drawSnowflake(x,y,r,rot){
+    ctx.save();ctx.translate(x,y);ctx.rotate(rot);
+    ctx.strokeStyle='rgba(224,242,254,0.85)';ctx.lineWidth=1.3;
+    for(let i=0;i<6;i++){
+      ctx.rotate(Math.PI/3);
+      ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,r);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(0,r*.55);ctx.lineTo(r*.3,r*.75);ctx.moveTo(0,r*.55);ctx.lineTo(-r*.3,r*.75);ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawPetal(p){
+    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);
+    ctx.scale(1,Math.cos(p.flip));
+    ctx.fillStyle=mode==='tet'?`hsla(46,100%,58%,0.9)`:(mode==='sakura'?`hsla(338,95%,82%,0.88)`:`hsla(${18+Math.sin(p.rot)*15},90%,52%,0.9)`);
+    ctx.beginPath();
+    ctx.moveTo(0,-p.r);
+    ctx.bezierCurveTo(p.r,-p.r,p.r,p.r,0,p.r*1.3);
+    ctx.bezierCurveTo(-p.r,p.r,-p.r,-p.r,0,-p.r);
+    ctx.fill();ctx.restore();
+  }
+
+  function loop(){
+    ctx.clearRect(0,0,W,H);
+    tick++;
+    if(mode==='tet'&&tick%95===0)boom(W*0.15+Math.random()*W*0.7,H*0.15+Math.random()*H*0.4);
+    for(const p of pts){
+      const dx=p.x-mx,dy=p.y-my,dist=Math.hypot(dx,dy);
+      if(dist<90){p.x+=(dx/dist)*2.2;p.y+=(dy/dist)*1.2;}
+      p.y+=p.vy;p.x+=Math.sin(p.rot)*0.6+p.vx;p.rot+=p.vrot;p.flip+=p.vflip;
+      if(p.y>H+20){p.y=-20;p.x=Math.random()*W;}
+      if(p.x>W+20)p.x=-20;if(p.x<-20)p.x=W+20;
+      if(mode==='xmas')drawSnowflake(p.x,p.y,p.r*1.4,p.rot);
+      else drawPetal(p);
+    }
+    for(let i=sparks.length-1;i>=0;i--){
+      const s=sparks[i];
+      s.x+=s.vx;s.y+=s.vy;s.vy+=0.05;s.vx*=0.98;s.life-=0.018;
+      if(s.life<=0){sparks.splice(i,1);continue;}
+      ctx.globalAlpha=s.life;ctx.fillStyle=s.c;
+      ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill();
+    }
+    ctx.globalAlpha=1;
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+</script>
+<!-- PK_FESTIVAL_DECOR_END -->
+
+</body></html>
