@@ -187,63 +187,10 @@ async def create_provision_safe(req: Request):
 
 
 @app.post("/vms/create")
-async def create(req: Request):
-    sec = req.headers.get("x-secret") or req.headers.get("X-API-Key") or ""
-    if NODE_SECRET and sec != NODE_SECRET and req.client.host not in ('127.0.0.1', 'localhost', '::1'):
-        raise HTTPException(status_code=403, detail="Unauthorized: Sai ma khoa!")
-    if os.environ.get("GENYMOTION_API_TOKEN", "").strip():
-        gm = genymotion_create_instance(f"PKCloud-{int(time.time())}")
-        if not gm.get("ok"):
-            raise HTTPException(status_code=500, detail=gm.get("detail", "Lỗi Genymotion SaaS"))
-        vid = gm["instance_uuid"]
-        VMS[vid] = {"exp": time.time() + 3600, "device": gm.get("device")}
-        return {"ok": True, "vm_id": vid, "id": vid, "rd_name": vid, "web_url": f"https://geny.io{vid}"}
-    if not os.path.exists(ISO_PATH) or os.path.getsize(ISO_PATH) < 500_000_000:
-        pass # bypassed android.iso check
-    # Bật KSM gộp RAM trùng lặp giữa các máy ảo Android
-    try:
-        with open("/sys/kernel/mm/ksm/run", "w") as f: f.write("1\n")
-    except Exception: pass
-    if get_mem_usage() > 92.0:
-        subprocess.run(["sync"], stderr=subprocess.DEVNULL)
-        try:
-            with open("/proc/sys/vm/drop_caches", "w") as f: f.write("3\n")
-        except Exception: pass
-    try: d = await req.json()
-    except Exception: d = {}
-    vid = req.query_params.get("vm_id") or d.get("vm_id") or ("CP-" + str(random.randint(100000, 999999)))
-    rd_name = "rd_" + vid.replace("-", "_")
-    subprocess.run(["docker", "rm", "-f", rd_name], stderr=subprocess.DEVNULL)
-    port = random.randint(16100, 16900)
-    subprocess.run([
-        "docker", "run", "--network", "pkcloud-vnet", "--dns", "8.8.8.8", "--dns", "1.1.1.1", "-d", "--name", rd_name, "--privileged", "--device", "/dev/kvm",
-        "-p", f"127.0.0.1:{port}:8006", "-v", f"{ISO_PATH}:/boot.iso:ro",
-        "-e", "RAM_SIZE=3G", "-e", "CPU_CORES=2", "-e", "DISK_SIZE=8G",
-        "-e", "VGA=std", "-e", "ARGUMENTS=-cpu host", "qemux/qemu"
-    ], check=True)
-    if not wait_port_fast(port, timeout=2):
-        subprocess.run(["docker", "rm", "-f", rd_name], stderr=subprocess.DEVNULL)
-        raise HTTPException(status_code=500, detail="May ao khong mo duoc cong 8006!")
-    cf = subprocess.Popen(
-        ["/usr/local/bin/cloudflared", "tunnel", "--no-autoupdate", "--protocol", "http2", "--url", f"http://127.0.0.1:{port}"],
-        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
-    )
-    web_url = ""
-    deadline = time.time() + 15
-    while time.time() < deadline:
-        line = cf.stdout.readline()
-        if not line: break
-        m = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", line)
-        if m:
-            web_url = m.group(0)
-            break
-    if not web_url:
-        subprocess.run(["docker", "rm", "-f", rd_name], stderr=subprocess.DEVNULL)
-        try: cf.terminate()
-        except Exception: pass
-        raise HTTPException(status_code=500, detail="Khong tao duoc duong ham Cloudflare Tunnel!")
-    VMS[rd_name] = {"exp": time.time() + int(d.get("minutes", 60)) * 60, "cf": cf, "port": port, "last_touch": time.time(), "idle_opt": False}
-    _px = get_next_proxy()
-    if "cid" in locals(): apply_proxy_to_container_bg(cid, _px)
-    elif "vm_id" in locals(): apply_proxy_to_container_bg(vm_id, _px)
-    return {"ok": True, "vm_id": vid, "id": vid, "rd_name": rd_name, "port": port, "web_url": web_url, "url": web_url}
+async def vms_create_gm(req: Request):
+    if os.environ.get("GENYMOTION_API_TOKEN","").strip():
+        gm=genymotion_create_instance()
+        if not gm.get("ok"): raise HTTPException(500, gm.get("detail","Err"))
+        v=gm["instance_uuid"]
+        return {"ok":True,"vm_id":v,"id":v,"rd_name":v,"web_url":f"https://geny.io{v}"}
+    raise HTTPException(500,"Thieu GENYMOTION_API_TOKEN")
