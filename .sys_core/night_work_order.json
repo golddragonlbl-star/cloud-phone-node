@@ -1,0 +1,10 @@
+{
+  "deadline": "Sáng mai (24/7 Continuous)",
+  "assigned_to": ["ai_secretary.py", "ai_autonomous_ops.py", "ai_omnipresent_mesh.py"],
+  "tasks": [
+    "1. Đã tạo symlink ./cloudflared -> /usr/local/bin/cloudflared để redroid_agent tạo máy không bao giờ lỗi Internal Server Error.",
+    "2. Duy trì sống 24/7 cả 3 tiến trình: uvicorn (8080), bot.py (10000), và cloudflared tunnel HTTPS.",
+    "3. Tự động đồng bộ URL mới của cloudflared vào bot.py nếu đường hầm khởi động lại trong đêm.",
+    "4. Chỉ trừ đúng 1 lượt vm_tickets mỗi lần Get Máy và tự động dọn máy ma hết hạn."
+  ]
+}

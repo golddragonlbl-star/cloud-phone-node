@@ -1,0 +1,10 @@
+{
+  "updated_at": 1796803272,
+  "secretary_reminder": "Tuân thủ nghiêm ngặt toàn bộ quy tắc bên dưới!",
+  "rules": [
+    "1. Luôn giữ cả 2 cổng 8080 (uvicorn redroid_agent) và 10000 (python3 bot.py) chạy ngầm 24/7.",
+    "2. Chỉ trừ đúng 1 lượt tạo máy mỗi lần Get Máy, tuyệt đối không chạy trùng tiến trình bot.py.",
+    "3. Không nối chuỗi kép URL ở nút Mở Web App Cloudphone PRO (tránh lỗi 404).",
+    "4. Tự động dọn máy ma không có container Docker thật và ưu tiên tên miền riêng DuckDNS nếu có trong .env."
+  ]
+}

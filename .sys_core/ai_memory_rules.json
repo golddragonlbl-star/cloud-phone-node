@@ -1,0 +1,22 @@
+{
+  "rules": [
+    "1. Luôn giữ cả 2 cổng 8080 (uvicorn redroid_agent) và 10000 (python3 bot.py) chạy ngầm 24/7.",
+    "2. Chỉ trừ đúng 1 lượt tạo máy mỗi lần Get Máy, tuyệt đối không chạy trùng tiến trình bot.py.",
+    "3. Không nối chuỗi kép URL ở nút Mở Web App Cloudphone PRO (tránh lỗi 404).",
+    "4. Tự động dọn máy ma không có container Docker thật và ưu tiên tên miền riêng DuckDNS nếu có trong .env."
+  ],
+  "night_work_order": {
+    "deadline": "Sáng mai (24/7 Continuous)",
+    "assigned_to": [
+      "ai_secretary.py",
+      "ai_autonomous_ops.py",
+      "ai_omnipresent_mesh.py"
+    ],
+    "tasks": [
+      "1. Đã tạo symlink ./cloudflared -> /usr/local/bin/cloudflared để redroid_agent tạo máy không bao giờ lỗi Internal Server Error.",
+      "2. Duy trì sống 24/7 cả 3 tiến trình: uvicorn (8080), bot.py (10000), và cloudflared tunnel HTTPS.",
+      "3. Tự động đồng bộ URL mới của cloudflared vào bot.py nếu đường hầm khởi động lại trong đêm.",
+      "4. Chỉ trừ đúng 1 lượt vm_tickets mỗi lần Get Máy và tự động dọn máy ma hết hạn."
+    ]
+  }
+}

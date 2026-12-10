@@ -1,0 +1,74 @@
+{
+  "updated_at": "08:01:19",
+  "total_ais": 19,
+  "assignments": {
+    "ai_autonomous_architect.py": {
+      "task": "Tong Tu Lenh: Dieu phoi & giam sat nhip tim",
+      "status": "RUNNING"
+    },
+    "ai_autonomous_ops.py": {
+      "task": "Ban Chuyen Trach 2: Ho tro nen",
+      "status": "RUNNING"
+    },
+    "ai_commander.py": {
+      "task": "Ban Chuyen Trach 13: Ho tro nen",
+      "status": "RUNNING"
+    },
+    "ai_immortal_overlord.py": {
+      "task": "Ban Cap Cuu: Giu cong 8080 & 10000",
+      "status": "RUNNING"
+    },
+    "ai_port_sentinel.py": {
+      "task": "Ban Chuyen Trach 5: Ho tro nen",
+      "status": "RUNNING"
+    },
+    "ai_qa_and_fixer_mesh.py": {
+      "task": "Ban Kiem Thu QA & Sua Loi Tu Dong",
+      "status": "RUNNING"
+    },
+    "ai_secretary.py": {
+      "task": "Ban Giao Dien & Chong Day O Dia",
+      "status": "RUNNING"
+    },
+    "ai_3_specialists.py": {
+      "task": "Ban Chuyen Trach 9: Ho tro nen",
+      "status": "RUNNING"
+    },
+    "ai_3gate_intrusion_shield.py": {
+      "task": "Ban Chuyen Trach 10: Ho tro nen",
+      "status": "RUNNING"
+    },
+    "ai_3gate_link4m.py": {
+      "task": "Ban Chuyen Trach 11: Ho tro nen",
+      "status": "RUNNING"
+    },
+    "ai_auto_heal.py": {
+      "task": "Ban Chuyen Trach 12: Ho tro nen",
+      "status": "RUNNING"
+    },
+    "ai_core_engine.py": {
+      "task": "Ban Chuyen Trach 14: Ho tro nen",
+      "status": "RUNNING"
+    },
+    "ai_github_silencer.py": {
+      "task": "Ban Chuyen Trach 15: Ho tro nen",
+      "status": "RUNNING"
+    },
+    "ai_node_keeper.py": {
+      "task": "Ban Chuyen Trach 16: Ho tro nen",
+      "status": "RUNNING"
+    },
+    "ai_omnipresent_mesh.py": {
+      "task": "Ban Chuyen Trach 17: Ho tro nen",
+      "status": "RUNNING"
+    },
+    "ai_supervisor_core.py": {
+      "task": "Ban Chuyen Trach 18: Ho tro nen",
+      "status": "RUNNING"
+    },
+    "ai_v2_commander.py": {
+      "task": "Ban Chuyen Trach 19: Ho tro nen",
+      "status": "RUNNING"
+    }
+  }
+}
