@@ -178,5 +178,5 @@ async def vms_create_gm(req: Request):
         gm=genymotion_create_instance()
         if not gm.get("ok"): raise HTTPException(500, gm.get("detail","Err"))
         v=gm["instance_uuid"]
-        return {"ok":True,"vm_id":v,"id":v,"rd_name":v,"web_url":f"https://geny.io{v}"}
+        return {"ok":True,"vm_id":v,"id":v,"rd_name":v,"web_url":f"/webos"}
     raise HTTPException(500,"Thieu GENYMOTION_API_TOKEN")
