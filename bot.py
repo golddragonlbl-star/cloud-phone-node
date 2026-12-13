@@ -1196,7 +1196,7 @@ async def handle_get_machine(i: discord.Interaction):
         tmp_pass = 'CP@' + secrets.token_hex(4)
         eb = discord.Embed(title='KHỞI TẠO CLOUD PHONE THÀNH CÔNG', description=f'Thiết bị: Samsung Galaxy S24 Ultra | Thời hạn: **{mins} phút**\nEmail: `{tmp_mail}`\nMật khẩu: `{tmp_pass}`', color=0x10B981)
         v_btn = discord.ui.View()
-       v_btn.add_item(discord.ui.Button(label='Mở Web App Cloudphone PRO', url='https://onrender.com', style=discord.ButtonStyle.link))
+        v_btn.add_item(discord.ui.Button(label='Mở Web App Cloudphone PRO', url='https://onrender.com', style=discord.ButtonStyle.link))
         u['vm_tickets'] = max(0, u.get('vm_tickets', 0) - 1)
         eb.add_field(name='Lượt tạo máy còn lại', value=str(u['vm_tickets']), inline=True)
         LIVE_ACCOUNTS[tmp_mail.lower()] = {'pass': tmp_pass, 'exp_ts': vm_obj.get('exp_ts', time.time()+7200), 'vm': vm_obj}
