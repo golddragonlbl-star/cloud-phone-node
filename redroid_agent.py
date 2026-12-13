@@ -85,10 +85,13 @@ def ai_watchdog_loop():
                 try:
                     with open("/proc/sys/vm/drop_caches", "w") as f: f.write("3\n")
                 except Exception: pass
-        for cname in subprocess.getoutput("docker ps -a --filter name=rd_ --format {{.Names}}").splitlines():
-            cname = cname.strip()
-            if cname and cname not in VMS:
-                subprocess.run(["docker", "rm", "-f", cname], stderr=subprocess.DEVNULL)
+                try:
+                for cname in subprocess.getoutput("docker ps -a --filter name=rd_ --format {{.Names}}").splitlines():
+                cname = cname.strip()
+                if cname and cname not in VMS:
+                    subprocess.run(["docker", "rm", "-f", cname], stderr=subprocess.DEVNULL)
+                except Exception:
+                pass                    
         ai_antivirus_scan()
         if get_mem_usage() > 78.0:
             subprocess.run(["sync"], stderr=subprocess.DEVNULL)
