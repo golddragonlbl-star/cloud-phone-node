@@ -1519,10 +1519,10 @@ async def web_api_batch_afk(request):
                 cnt += 1
     await save_db(d)
     return web.json_response({"ok": True, "updated": cnt, "afk": enable})
-
-async def web_cloud_app(request):
-    return web.FileResponse("pkcloud_ui.html")
-
+ef web_cloud_app(request):
+async d
+  async def web_cloud_app(request):
+    return web.FileResponse("index.html")
 async def web_api_user(request):
     uid = request.query.get("uid","1275438236818346032").strip() or "1275438236818346032"
     d = get_db()
