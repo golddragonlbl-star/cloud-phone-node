@@ -1,0 +1,17 @@
+{
+  "name": "PK Cloud Phone PRO",
+  "short_name": "PK Cloud",
+  "start_url": "/app",
+  "display": "standalone",
+  "background_color": "#090d16",
+  "theme_color": "#3b82f6",
+  "description": "Hệ thống điều khiển Cloud Phone Samsung Galaxy S24 Ultra",
+  "icons": [
+    {
+      "src": "https://flaticon.com",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

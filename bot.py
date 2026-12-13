@@ -1559,6 +1559,8 @@ async def start_all():
     app.router.add_get("/", web_cloud_app)
     app.router.add_get("/webos", handle_pk_webos)
     app.router.add_get("/app", web_cloud_app)
+    app.router.add_get("/manifest.json", lambda r: web.FileResponse("manifest.json"))
+    app.router.add_get("/sw.js", lambda r: web.FileResponse("sw.js", headers={"Content-Type": "application/javascript"}))
     app.router.add_get("/verify", handle_verify)
     app.router.add_get("/health", lambda req: web.json_response({"status": "ok"}))
     app.router.add_post("/ai/register-node", handle_ai_register_node)
