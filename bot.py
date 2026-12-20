@@ -1544,9 +1544,9 @@ async def web_api_login(request):
         for v in ux.get("active_vms",[]):
             if v.get("exp_ts",0) > now and v.get("email","").lower() == em and v.get("pass","") == pw:
                 mat.append(v)
-    if not mat: return web.json_response({"ok":False,"msg":"Sai Email/Mật khẩu hoặc tài khoản đã hết hạn!"},status=401)
+     if not mat: return web.json_response({"ok":False,"msg":"Sai Email/Mật khẩu hoặc tài khoản đã hết hạn!"},status=401)
+    for m in mat: m["remaining_seconds"] = max(0, int(m.get("exp_ts", now + 3600) - now))
     return web.json_response({"ok":True,"email":em,"vms":mat})
-
 async def start_all():
     if not ai_autonomous_supervisor.is_running():
         app = web.Application(middlewares=[_cloudphone_3ai_security_middleware, _link4m_revenue_router, _uptime_200_shield, _silent_multi_ai_shield])
