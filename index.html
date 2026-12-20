@@ -725,7 +725,7 @@
 
   function isWebos(){
     if(!VM) return false;
-    if(DEMO || !VM.url) return true;
+    if(WEBOS_BUILTIN) return true;
     if(!WEBOS_BUILTIN) return false;
     try{
       var u = new URL(VM.url, location.href);
